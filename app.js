@@ -1,7 +1,7 @@
 // Screens and actions. A game runs either on one device (teams take turns) or as a session with a
 // code, where every device plays its own team and only watches the others. See online.js.
 import { requireLogin, logout, SESSION_KEY } from './hub-auth.js';
-import { SETTINGS as S, CARDS, EVENTS, QUIZ, GROUPS, WAYS, LEER, EVENT_LEER, RANKS, STEMMEN, STIJL, KLEURNAAM } from './data.js';
+import { SETTINGS as S, MASTER_PASSWORD, CARDS, EVENTS, QUIZ, GROUPS, WAYS, LEER, EVENT_LEER, RANKS, STEMMEN, STIJL, KLEURNAAM } from './data.js';
 import * as E from './engine.js';
 import * as net from './online.js';
 import { boardSvg, preview } from './board.js';
@@ -10,7 +10,7 @@ import { art, heroArt, podiumArt } from './art.js';
 import * as fx from './fx.js';
 
 const app = document.getElementById('app');
-const KEY = 'enterprise.kringspel.v2';
+const KEY = 'enterprise.kringspel.v2', MASTER = 'enterprise.kringspel.master'; // MASTER: code of the session this device leads
 const MAX_TEAMS = 6, MAX_ONLINE = 10;
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const rng = Math.random;
@@ -28,7 +28,7 @@ let sess = null;          // online: the live session { meta, teams }
 let uid = null, stop = null, linked = true;
 let look = null;          // key of the team whose map is shown; null = your own
 let justBought = [];      // cards that drop onto the map in the next render only
-let form = { code: net.cleanCode(new URLSearchParams(location.search).get('code')), naam: '', error: '', busy: false, more: false };
+let form = { code: net.cleanCode(new URLSearchParams(location.search).get('code')), naam: '', error: '', busy: false, more: false, master: false, merror: '' };
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { /* private mode: play on without saving */ } }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && (s.game || s.on) ? s : null; } catch { return null; } }
@@ -62,7 +62,9 @@ function crew() {
   return (st.game?.teams ?? []).map((t, i) => ({ key: String(i), me: i === st.turn, team: t, ready: i < st.turn ? st.game.round : -1 }));
 }
 const looked = () => { const c = crew(); return c.find((x) => x.key === look) ?? c.find((x) => x.me) ?? c[0]; };
-const roundNow = () => (st.on ? sess?.meta?.round ?? 0 : st.game?.round ?? 0);
+// meta.round is a whole number while a round is played, and x.5 during the standings after round x.
+const roundNow = () => (st.on ? Math.floor(sess?.meta?.round ?? 0) : st.game?.round ?? 0);
+const isStanding = () => !!(st.on && sess?.meta && sess.meta.status === 'play' && sess.meta.round > roundNow());
 const waysOf = (id) => WAYS.filter((w) => w.cards.includes(id));
 const openWays = (t) => WAYS.filter((w) => w.cards.some((c) => t.owned.includes(c)));
 const rankOf = (t) => RANKS.filter(([n]) => openWays(t).length >= n).at(-1)[1];
@@ -74,7 +76,7 @@ function shell(body, status = '', wide = false) {
   const leave = st.game || st.on ? `<button class="ghost" data-do="restart">${st.on ? 'Verlaat' : 'Stop spel'}</button>` : localStorage.getItem(SESSION_KEY) ? '<button class="ghost" data-do="logout">Afmelden</button>' : '';
   return `<header class="top">
     <a class="brand" href="/"><img src="logo.svg" alt="Terug naar de HUB"><span>The Enterprise<br><b>Kringspel</b></span></a>
-    <div class="who">${st.on ? `<span class="codechip" title="Code van deze sessie">${st.on.code}</span>` : ''}${status}<button class="ghost" data-do="sound" aria-pressed="${fx.sound.on}">Geluid ${fx.sound.on ? 'aan' : 'uit'}</button>${leave}</div>
+    <div class="who">${isHost() ? '<span class="codechip master">Master</span>' : ''}${st.on ? `<span class="codechip" title="Code van deze sessie">${st.on.code}</span>` : ''}${status}<button class="ghost" data-do="sound" aria-pressed="${fx.sound.on}">Geluid ${fx.sound.on ? 'aan' : 'uit'}</button>${leave}</div>
     <div class="wave" aria-hidden="true"></div></header>
     <p id="offline" role="status" ${st.on && !linked ? '' : 'hidden'}>Geen verbinding. Je kan verder spelen; we proberen opnieuw te verbinden.</p>
     <main class="${wide ? 'wide' : ''}">${body}</main>`;
@@ -150,13 +152,20 @@ function vStart() {
         <p class="err" id="formErr" role="alert">${esc(form.error)}</p>
         <button type="submit" ${form.busy ? 'disabled' : ''}>${form.busy ? 'Verbinden…' : 'Stap binnen'}</button></form>
       <div class="or"><span>Geef jij de workshop?</span></div>
-      <button class="ghost" data-do="host" ${form.busy ? 'disabled' : ''}>Start een nieuwe sessie</button>
+      ${form.master ? masterForm() : '<button class="ghost" data-do="master">Meld je aan als master</button>'}
       ${saved?.game && !saved.on ? '<button class="ghost" data-do="resume">Ga verder met het spel op dit toestel</button>' : ''}
       ${form.more ? `<form id="startForm"><h2>Op één toestel</h2>${st.names.map((n, i) => `<div class="teamrow"><label>Team ${i + 1}<input name="t${i}" maxlength="20" value="${esc(n)}" autocomplete="off"></label>${st.names.length > 1 ? `<button type="button" class="ghost small" data-do="delteam" data-i="${i}" aria-label="Verwijder team ${i + 1}">✕</button>` : ''}</div>`).join('')}
         ${st.names.length < MAX_TEAMS ? '<button type="button" class="ghost" data-do="addteam">Team toevoegen</button>' : ''}<p class="err" id="startErr" role="alert"></p><button type="submit">Start het spel</button></form>` : '<button class="link" data-do="more">Liever oefenen op één toestel?</button>'}
     </div></section>`);
 }
 
+function masterForm() {
+  const code = localStorage.getItem(MASTER), off = form.busy ? 'disabled' : '';
+  return `<form id="masterForm"><h2>Master</h2><p>De master leidt het spel: teams toelaten, rondes starten en de tussenstand tonen.</p>
+    <label>Wachtwoord<input name="pass" type="password" autocomplete="off" required></label>
+    <p class="err" id="masterErr" role="alert">${esc(form.merror)}</p>
+    ${code ? `<button type="submit" value="back" ${off}>Ga verder met sessie ${esc(code)}</button>` : ''}<button type="submit" value="new" class="${code ? 'ghost' : ''}" ${off}>${form.busy ? 'Verbinden…' : 'Start een nieuwe sessie'}</button></form>`;
+}
 function styleEditor(t) {
   const s = t.stijl, sw = (k, title) => `<fieldset><legend>${title}</legend><div class="swatches">${STIJL[k].map((c) => `<button type="button" data-do="style" data-k="${k}" data-v="${c}" aria-pressed="${s[k] === c}" aria-label="${KLEURNAAM[c]}" style="--c:${c}"></button>`).join('')}</div></fieldset>`;
   const ch = (k, title) => `<fieldset><legend>${title}</legend><div class="seg">${Object.entries(STIJL[k]).map(([v, n]) => `<button type="button" data-do="style" data-k="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${n}</button>`).join('')}</div></fieldset>`;
@@ -173,21 +182,30 @@ function vLobby() {
   return shell(`<section class="lobby"><div>
       <p class="eyebrow">${isHost() ? 'Jouw sessie' : 'Jullie zijn binnen'}</p><h1>${isHost() ? 'Deel deze code' : 'Wachten op de start'}</h1>
       <div class="bigcode" aria-label="Code ${st.on.code.split('').join(' ')}">${[...st.on.code].map((c) => `<span>${c}</span>`).join('')}</div>
-      ${isHost() ? `<p>Elk team surft op zijn eigen computer naar <b>${esc(link.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</b> en vult de code in.</p><button class="ghost small" data-do="copy" data-t="${esc(link)}">Kopieer de link</button>` : '<p>De spelleider start het spel zodra iedereen er is.</p>'}
+      ${isHost() ? `<p>Elk team surft op zijn eigen computer naar <b>${esc(link.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</b> en vult de code in.</p><button class="ghost small" data-do="copy" data-t="${esc(link)}">Kopieer de link</button>` : '<p>De master start het spel zodra iedereen er is.</p>'}
       <h2 class="gap">Teams</h2><div id="crewlist">${crewList()}</div>
-      ${isHost() && !st.game ? `<form id="selfForm" class="self"><label>Zelf ook meespelen?<input name="naam" maxlength="20" placeholder="Naam van je atelier" autocomplete="off" required></label><button class="ghost" type="submit">Doe mee</button></form><p class="err" id="selfErr" role="alert"></p>` : ''}</div>
+      ${masterTools()}</div>
     <div>${st.game ? `<h2>Richt jullie atelier intussen in</h2><p>Deze schoen en dit gebouw zie je straks overal terug op jullie kaart.</p>${styleEditor(team())}` : `<div class="scene">${art('place-factory')}</div>`}</div></section>
     ${isHost() ? `<div class="actionbar" id="hostbar">${hostBar()}</div>` : ''}`, '', true);
+}
+/** For the master: where a team stands right now. */
+function figuresOf({ team: t }) {
+  const r = roundNow(), n = t.log.filter((l) => l.round === r).length;
+  return `${circ(t.points)} · ${coins(t.coins)}${r ? ` · ${n} van ${S.buysPerRound} gekozen` : ' · quiz'}`;
+}
+function masterTools() {
+  if (!isHost()) return '';
+  return `<h2 class="gap">Beheer</h2><div class="tools">${sess.meta.status === 'play' && roundNow() ? '<button class="ghost small" data-do="stopgame">Stop het spel en toon de eindstand</button>' : ''}<button class="ghost small" data-do="closesession">Sluit de sessie en wis alles</button></div>`;
 }
 function crewList() {
   const all = crew(), play = sess?.meta?.status === 'play';
   if (!all.length) return '<p class="hint">Nog geen teams. Ze verschijnen hier vanzelf.</p>';
-  return `<ul class="crew">${all.map((c) => `<li><i class="shoe">${shoeArt(c.team)}</i><b>${esc(c.team.naam)}</b>${play ? `<span class="state ${c.ready >= roundNow() ? 'done' : ''}">${c.ready >= roundNow() ? 'Klaar' : 'Bezig'}</span>` : ''}${isHost() && !c.me ? `<button class="ghost small" data-do="kick" data-k="${esc(c.key)}" aria-label="Verwijder ${esc(c.team.naam)}">✕</button>` : ''}</li>`).join('')}</ul>`;
+  return `<ul class="crew">${all.map((c) => `<li><i class="shoe">${shoeArt(c.team)}</i><b>${esc(c.team.naam)}${play && isHost() ? `<small>${figuresOf(c)}</small>` : ''}</b>${play ? `<span class="state ${c.ready >= roundNow() ? 'done' : ''}">${c.ready >= roundNow() ? 'Klaar' : 'Bezig'}</span>` : ''}${isHost() && !c.me ? `<button class="ghost small" data-do="kick" data-k="${esc(c.key)}" aria-label="Verwijder ${esc(c.team.naam)}">✕</button>` : ''}</li>`).join('')}</ul>`;
 }
 function hostBar() {
-  const all = crew(), r = roundNow(), done = all.filter((c) => c.ready >= r).length, lobby = sess?.meta?.status === 'lobby';
-  const text = lobby ? 'Start het spel' : r === 0 ? 'Start ronde 1' : r < S.rounds ? `Start ronde ${r + 1}` : 'Toon de eindstand';
-  return `<span class="hosttext">${lobby ? `${all.length} ${all.length === 1 ? 'team' : 'teams'} binnen` : `${done} van ${all.length} klaar`}</span><button data-do="advance" class="${lobby || done < all.length ? '' : 'pulse'}" ${all.length ? '' : 'disabled'}>${text}</button>`;
+  const all = crew(), r = roundNow(), stand = isStanding(), done = all.filter((c) => c.ready >= r).length, lobby = sess?.meta?.status === 'lobby';
+  const text = lobby ? 'Start het spel' : r === 0 ? 'Start ronde 1' : stand ? `Start ronde ${r + 1}` : r < S.rounds ? 'Toon de tussenstand' : 'Toon de eindstand';
+  return `<span class="hosttext">${lobby ? `${all.length} ${all.length === 1 ? 'team' : 'teams'} binnen` : stand ? `Tussenstand na ronde ${r}` : `${done} van ${all.length} klaar`}</span><button data-do="advance" class="${lobby || stand || done < all.length ? '' : 'pulse'}" ${all.length ? '' : 'disabled'}>${text}</button>`;
 }
 
 /* ---------- quiz ---------- */
@@ -256,15 +274,27 @@ function vWait() { // online: waiting for the others, or the host's overview
   const r = roundNow(), mine = !!st.game;
   return shell(`<section class="hud"><div><p class="eyebrow">${r ? `Ronde ${r} van ${S.rounds}` : 'Quiz'}</p><h1>${mine ? 'Jullie zijn klaar' : 'Zo bouwen de teams'}</h1></div></section>
     <div class="play">${stage()}<section class="side"><h2>Wie is klaar?</h2><div id="crewlist">${crewList()}</div>
-      ${mine && r ? `<h2 class="gap">Dit deden jullie</h2>${lessons(team(), r)}` : mine ? '<p>Zodra iedereen klaar is, start ronde 1.</p>' : '<p class="hint">Bekijk een team door op zijn naam te klikken. Jij beslist wanneer de volgende ronde start.</p>'}</section></div>
+      ${mine && r ? `<h2 class="gap">Dit deden jullie</h2>${lessons(team(), r)}` : mine ? '<p>Zodra iedereen klaar is, start ronde 1.</p>' : '<p class="hint">Bekijk een team door op zijn naam te klikken. Jij beslist wanneer iedereen de tussenstand ziet.</p>'}${masterTools()}</section></div>
     ${isHost() ? `<div class="actionbar" id="hostbar">${hostBar()}</div>` : ''}`, pips(), true);
 }
 
 const table = (rows) => `<ol class="rank">${rows.map((r) => `<li class="${r.place === 1 ? 'first' : ''}"><b>${r.place}</b><span>${esc(r.team.naam)}</span><small>${circ(r.team.points)} · ${coins(r.team.coins)}${r.team.debt ? ` · lening −${r.team.debt}` : ''} · ${rankOf(r.team)}</small><strong>${r.score}</strong></li>`).join('')}</ol>`;
+/** The standings after a round: who stands where, what they chose, and who moved up. */
+function standings() {
+  const all = crew(), r = roundNow(), rows = E.ranking(all.map((c) => c.team)), who = (row) => all.find((c) => c.team === row.team);
+  st.places ??= {}; st.places[r] = Object.fromEntries(rows.map((x) => [who(x).key, x.place]));
+  const move = (key, place) => { const d = (st.places[r - 1]?.[key] ?? place) - place; return !st.places[r - 1] ? '' : d ? `<em class="${d > 0 ? 'up' : 'down'}">${Math.abs(d)} ${Math.abs(d) === 1 ? 'plaats' : 'plaatsen'} ${d > 0 ? 'gestegen' : 'gezakt'}</em>` : '<em>Zelfde plaats</em>'; };
+  return `<div class="scene flat">${podiumArt(rows)}</div><ol class="rank stand">${rows.map((x, i) => {
+    const c = who(x), t = x.team, bought = t.log.filter((l) => l.round === r);
+    return `<li class="${x.place === 1 ? 'first' : ''}" style="--i:${rows.length - 1 - i}"><b>${x.place}</b><span>${esc(t.naam)}${c.me && st.on ? ' (jij)' : ''} ${move(c.key, x.place)}</span><small>${circ(t.points)} · ${coins(t.coins)}${t.debt ? ` · lening −${t.debt}` : ''} · ${rankOf(t)}</small><strong>${x.score}</strong>
+      <div class="chips">${bought.map((l) => `<i class="chip g-${E.card(l.id).group}">${esc(E.card(l.id).naam)}</i>`).join('') || '<small>Niets gekocht deze ronde</small>'}</div></li>`; }).join('')}</ol>`;
+}
 function vBetween() {
-  const rows = E.ranking(st.game.teams);
-  return shell(`<section class="narrow"><p class="eyebrow">Einde van ronde ${st.game.round}</p><h1>Tussenstand</h1><div class="scene flat">${podiumArt(rows)}</div>${table(rows)}
-    <button data-do="nextround">Start ronde ${st.game.round + 1}</button></section>`, pips());
+  const r = roundNow();
+  return shell(`<section class="between"><div><p class="eyebrow">Einde van ronde ${r} van ${S.rounds}</p><h1>Tussenstand</h1><div id="standings">${standings()}</div>
+      <p class="hint">Score = circulariteit + 1 per ${S.coinsPerPoint} coins, min je lening.</p></div>
+    <div>${st.on && st.game ? `<h2>Dit deden jullie</h2>${lessons(team(), r)}<p class="hint">De master start ronde ${r + 1}.</p>` : `<h2>Praat erover</h2><ul class="rules"><li>Welke keuze van deze ronde had het meeste effect?</li><li>Wie spaart er, en waarvoor?</li><li>Welke weg wil je volgende ronde openen?</li></ul>`}${masterTools()}</div></section>
+    ${st.on ? (isHost() ? `<div class="actionbar" id="hostbar">${hostBar()}</div>` : '') : `<div class="actionbar"><button data-do="nextround">Start ronde ${r + 1}</button></div>`}`, pips(), true);
 }
 function recap(t) { return `<ol class="recap">${Array.from({ length: S.rounds }, (_, i) => `<li>${t.log.filter((x) => x.round === i + 1).map((x) => `<span class="chip g-${E.card(x.id).group}">${esc(E.card(x.id).naam)}</span>`).join(' ') || 'Niets gekocht'}</li>`).join('')}</ol>`; }
 function vEnd() {
@@ -290,7 +320,7 @@ function render(top = true) {
 function refresh(changed = {}) {
   const set = (id, html) => { const e = $(id); if (e) e.innerHTML = html; };
   const left = $('.tabs')?.scrollLeft ?? 0; set('#tabs', tabsHtml()); if ($('.tabs')) $('.tabs').scrollLeft = left;
-  set('#crewlist', crewList()); set('#hostbar', hostBar());
+  set('#crewlist', crewList()); set('#hostbar', hostBar()); if (st.view === 'between' && Object.keys(changed).length) set('#standings', standings());
   const shown = $('#stage .boardwrap')?.dataset.key, now = looked()?.key;
   if ($('#stage') && (shown !== now || (changed[shown] && shown !== uid))) redrawStage(changed[shown] ?? []);
   if (st.view === 'end' && looked()) set('#recap', recap(looked().team));
@@ -346,10 +376,10 @@ function connect(code) {
 function leave(message) { stop?.(); stop = null; sess = null; look = null; forget(); st = fresh(); render(); if (message) fx.toast(esc(message), '#F395C7', 9000); }
 function onTree(tree) {
   if (!st.on) return;
-  if (!tree?.meta) { if (st.view === 'end') { stop?.(); stop = null; forget(); return; } return leave('De spelleider heeft de sessie gesloten.'); }
+  if (!tree?.meta) { if (st.view === 'end') { stop?.(); stop = null; forget(); return; } return leave('De master heeft de sessie gesloten.'); }
   const before = sess; sess = tree;
   if (st.game && !tree.teams?.[uid]) return leave('Jullie team zit niet meer in deze sessie.');
-  const { status, round } = tree.meta, changed = {};
+  const { status } = tree.meta, round = roundNow(), stand = isStanding(), changed = {};
   for (const [key, e] of Object.entries(tree.teams ?? {})) {
     const old = before?.teams?.[key];
     if (key === uid || old?.state === e.state) continue;
@@ -363,14 +393,18 @@ function onTree(tree) {
   let view = st.view;
   if (status === 'end') view = 'end';
   else if (status === 'lobby') view = 'lobby';
-  else if (!st.game) view = 'wait';
+  else if (!st.game) view = stand ? 'between' : 'wait';
   else if (round > st.game.round) {
     if (['lobby', 'quiz'].includes(st.view)) setTeam(E.applyQuiz(team(), st.quiz?.right ?? 0));
     st.game.events = tree.meta.events.split(',').filter((e) => EVENTS[e]);
     while (st.game.round < round) st.game = E.startRound(st.game, rng);
     Object.assign(st, { undo: [], filter: 'all' }); look = null; view = 'round'; push();
   } else if (st.view === 'lobby' || st.view === 'start') { st.quiz ??= newQuiz(); view = st.ready >= round ? 'wait' : round ? 'round' : 'quiz'; }
-  if (view === st.view && before && round === before.meta.round) return refresh(changed);
+  if (stand && st.game) { // the round is over, also for a team that was still choosing
+    view = 'between';
+    if (st.ready < round) { st.ready = round; st.undo = []; $('#info')?.close(); if (before) setTimeout(() => fx.toast(`De master heeft ronde ${round} afgesloten.`)); push(); }
+  }
+  if (view === st.view && before && tree.meta.round === before.meta.round) return refresh(changed);
   const moved = view !== st.view || view === 'round';
   st.view = view; if (moved && view !== 'round') look = null;
   render(moved);
@@ -378,15 +412,16 @@ function onTree(tree) {
 }
 function celebrate(view) { // entering a new screen
   if (view === 'round') { const t = team(), ev = t.news.find((n) => n.type === 'event'); fx.play(ev && ev.value < 0 ? 'bad' : 'round'); fx.count($('#n-coins'), t.coins - t.news.reduce((s, n) => s + (n.type === 'income' || n.type === 'event' ? n.value : n.type === 'subsidy' && n.ok ? S.subsidyCoins : 0), 0), t.coins); if (ev?.value < 0) fx.shake($('.news.event')); }
+  if (view === 'between') { $('#toasts')?.replaceChildren(); fx.play('round'); if ($('.stand .first')) setTimeout(() => fx.confetti(innerWidth / 2, innerHeight / 3, 50), 500); }
   if (view === 'end') { $('#toasts')?.replaceChildren(); fx.play('win'); fx.confetti(innerWidth / 2, innerHeight / 3, 110); }
 }
 
-async function gate() { // starting a session or practising needs the HUB login; joining only needs a code
+async function gate() { // practising on one device needs the HUB login; joining needs a code, leading the master password
   if (LOCAL) return;
   if (!crypto.subtle) throw new Error('secure');
   await requireLogin(app, { hubUrl: '/', logo: 'logo.svg', title: 'Kringspel', subtitle: 'Meld je aan met de login van de Enterprise HUB om een spel te starten.' });
 }
-const MESSAGES = { none: 'Sessies zijn nog niet gekoppeld aan een database. In SESSIES.md staat hoe dat moet. Je kan wel al oefenen op één toestel.', code: 'We vinden geen sessie met deze code. Kijk je hem even na?', started: 'Dit spel is al begonnen.', full: `Deze sessie zit vol (${MAX_ONLINE} teams).`, naam: 'Een ander team gebruikt deze naam al.', offline: 'We krijgen geen verbinding. Probeer het zo meteen opnieuw.', auth: 'De database weigert nieuwe toestellen. Staat anoniem aanmelden aan? Zie SESSIES.md.', denied: 'De database weigert dit. Zijn de regels ingesteld? Zie SESSIES.md.', secure: 'Start een sessie op de computer met de server zelf, of via https.' };
+const MESSAGES = { pass: 'Dit wachtwoord klopt niet.', gone: 'Deze sessie bestaat niet meer. Start een nieuwe.', self: 'Dit toestel leidt deze sessie al als master. Speel mee vanaf een ander toestel.', none: 'Sessies zijn nog niet gekoppeld aan een database. In SESSIES.md staat hoe dat moet. Je kan wel al oefenen op één toestel.', code: 'We vinden geen sessie met deze code. Kijk je hem even na?', started: 'Dit spel is al begonnen.', full: `Deze sessie zit vol (${MAX_ONLINE} teams).`, naam: 'Een ander team gebruikt deze naam al.', offline: 'We krijgen geen verbinding. Probeer het zo meteen opnieuw.', auth: 'De database weigert nieuwe toestellen. Staat anoniem aanmelden aan? Zie SESSIES.md.', denied: 'De database weigert dit. Zijn de regels ingesteld? Zie SESSIES.md.', secure: 'Start een sessie op de computer met de server zelf, of via https.' };
 const say = (e) => MESSAGES[e.message] ?? MESSAGES.offline;
 
 async function join(code, naam) {
@@ -394,6 +429,7 @@ async function join(code, naam) {
   uid = await net.deviceId();
   const s = code.length === 5 ? await net.get(code) : null;
   if (!s?.meta) throw new Error('code');
+  if (s.meta.host === uid) throw new Error('self');
   const mine = s.teams?.[uid];
   if (mine) { // this device already plays here: pick up where it stopped
     const saved = load(); let raw = {}; try { raw = JSON.parse(mine.state); } catch { /* start clean */ }
@@ -411,6 +447,23 @@ async function join(code, naam) {
   sess = null; save(); connect(code);
 }
 
+/** The master starts a session, or returns to the one this device was leading. */
+async function lead(pass, back) {
+  keepForm(); form.merror = '';
+  const fail = (e) => { form.busy = false; form.merror = say(e); render(false); $('#masterForm [name=pass]')?.focus(); };
+  if (pass.trim() !== MASTER_PASSWORD) return fail(new Error('pass'));
+  form.busy = true; render(false);
+  try {
+    if (!(await net.available())) throw new Error('none');
+    uid = await net.deviceId();
+    let code = localStorage.getItem(MASTER);
+    if (back) { if ((await net.get(code))?.meta?.host !== uid) { localStorage.removeItem(MASTER); throw new Error('gone'); } }
+    else code = await net.create(E.newGame([''], rng).events);
+    localStorage.setItem(MASTER, code); Object.assign(form, { busy: false, master: false });
+    st = { ...fresh(), view: 'start', on: { code } }; sess = null; save(); connect(code);
+  } catch (e) { fail(e); }
+}
+
 /* ---------- actions ---------- */
 function beginRound() { st.game = E.startRound(st.game, rng); st.turn = 0; st.undo = []; st.filter = 'all'; st.view = multi() ? 'ready' : 'round'; }
 const readNames = () => { const f = $('#startForm'); if (f) st.names = st.names.map((_, i) => f[`t${i}`].value); };
@@ -425,29 +478,23 @@ const DO = {
   delteam(d) { keepForm(); readNames(); st.names.splice(+d.i, 1); render(false); },
   async resume() { await gate().catch(() => {}); st = load() || st; render(); },
   restart() {
-    if (!confirm(st.on ? (isHost() ? 'Je bent de spelleider. Zonder jou kan het spel niet verder. Toch verlaten? Met de code kan je terugkomen.' : 'Deze sessie verlaten? Met dezelfde code kan je op dit toestel terugkomen.') : 'Het spel stoppen? Je kan het later hervatten via het startscherm.')) return;
-    if (st.on) { form.code = st.on.code; form.naam = st.game ? team().naam : ''; stop?.(); stop = null; sess = null; forget(); }
+    if (!confirm(st.on ? (isHost() ? 'Je bent de master. Zonder jou kan het spel niet verder. Toch verlaten? Met het masterwachtwoord kan je op dit toestel terugkomen.' : 'Deze sessie verlaten? Met dezelfde code kan je op dit toestel terugkomen.') : 'Het spel stoppen? Je kan het later hervatten via het startscherm.')) return;
+    if (st.on) { if (!isHost()) form.code = st.on.code; form.naam = st.game ? team().naam : ''; stop?.(); stop = null; sess = null; forget(); }
     look = null; st = fresh(); render();
   },
   again() { const names = st.game.teams.map((t) => t.naam); forget(); st = { ...fresh(), names }; form.more = true; look = null; render(); },
-  host() {
-    busy(async () => {
-      if (!(await net.available())) throw new Error('none');
-      await gate(); uid = await net.deviceId();
-      const code = await net.create(E.newGame([''], rng).events);
-      st = { ...fresh(), view: 'lobby', on: { code } }; sess = null; save(); connect(code);
-    });
-  },
+  master() { keepForm(); form.master = true; render(false); $('#masterForm [name=pass]').focus(); },
+  async stopgame() { if (!confirm('Het spel nu stoppen? Iedereen ziet dan meteen de eindstand.')) return; try { await net.setMeta(st.on.code, { status: 'end' }); } catch (e) { fx.toast(esc(say(e)), '#F395C7'); } },
   copy(d, b) { navigator.clipboard?.writeText(d.t).then(() => { b.textContent = 'Gekopieerd'; }, () => fx.toast(esc(d.t))); },
   kick(d) { const c = crew().find((x) => x.key === d.k); if (c && confirm(`${c.team.naam} uit de sessie halen?`)) net.removeTeam(st.on.code, d.k).catch((e) => fx.toast(esc(say(e)))); },
   async advance(_, b) {
-    const { status, round } = sess.meta, all = crew(), slow = all.filter((c) => c.ready < round);
-    if (status === 'play' && slow.length && !confirm(`${slow.map((c) => c.team.naam).join(', ')} ${slow.length === 1 ? 'is' : 'zijn'} nog bezig. Toch verdergaan?`)) return;
+    const { status } = sess.meta, round = roundNow(), stand = isStanding(), all = crew(), slow = all.filter((c) => c.ready < round);
+    if (status === 'play' && !stand && slow.length && !confirm(`${slow.map((c) => c.team.naam).join(', ')} ${slow.length === 1 ? 'is' : 'zijn'} nog bezig. Toch verdergaan?`)) return;
     b.disabled = true;
-    try { await net.setMeta(st.on.code, status === 'lobby' ? { status: 'play' } : round >= S.rounds ? { status: 'end' } : { round: round + 1 }); }
+    try { await net.setMeta(st.on.code, status === 'lobby' ? { status: 'play' } : round >= S.rounds ? { status: 'end' } : { round: round === 0 || stand ? round + 1 : round + 0.5 }); }
     catch (e) { b.disabled = false; fx.toast(esc(say(e)), '#F395C7'); }
   },
-  async closesession() { if (!confirm('De sessie sluiten? Alle teams en scores verdwijnen uit de database.')) return; try { const { code } = st.on; stop?.(); stop = null; await net.removeSession(code); leave('De sessie is gesloten en gewist.'); } catch (e) { connect(st.on.code); fx.toast(esc(say(e)), '#F395C7'); } },
+  async closesession() { if (!confirm('De sessie sluiten? Alle teams en scores verdwijnen uit de database.')) return; try { const { code } = st.on; stop?.(); stop = null; await net.removeSession(code); localStorage.removeItem(MASTER); leave('De sessie is gesloten en gewist.'); } catch (e) { connect(st.on.code); fx.toast(esc(say(e)), '#F395C7'); } },
 
   style(d) {
     const t = structuredClone(team()); t.stijl[d.k] = d.v; setTeam(t); fx.play('tap'); save(); push();
@@ -504,11 +551,10 @@ const DO = {
     if (st.on) { st.ready = st.game.round; st.view = 'wait'; push(); }
     else if (st.turn + 1 < st.game.teams.length) { st.turn += 1; st.filter = 'all'; st.view = 'ready'; }
     else if (st.game.round >= S.rounds) { st.turn = 0; st.view = 'end'; }
-    else if (multi()) st.view = 'between';
-    else beginRound();
-    render(); if (['round', 'end'].includes(st.view)) celebrate(st.view);
+    else st.view = 'between';
+    render(); if (['between', 'end'].includes(st.view)) celebrate(st.view);
   },
-  nextround() { beginRound(); render(); },
+  nextround() { beginRound(); render(); if (st.view === 'round') celebrate('round'); },
 };
 
 document.addEventListener('click', (e) => {
@@ -531,7 +577,7 @@ document.addEventListener('touchend', (e) => { if (touchX === null || crew().len
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const f = e.target;
   if (f.id === 'joinForm') return void busy(async () => { if (!form.naam.trim()) throw new Error('naam'); await join(form.code, form.naam.trim()); });
-  if (f.id === 'selfForm') return void join(st.on.code, f.naam.value.trim() || 'Atelier').catch((x) => { const el = $('#selfErr'); if (el) el.textContent = say(x); });
+  if (f.id === 'masterForm') return void lead(f.pass.value, e.submitter?.value === 'back');
   if (f.id !== 'startForm') return;
   readNames();
   const names = st.names.map((n, i) => n.trim() || (st.names.length > 1 ? `Team ${i + 1}` : 'Ons atelier'));

@@ -1,6 +1,6 @@
 # Kringspel · The Enterprise (Howest)
 
-A Dutch-language strategy game about circular business. Teams run a shoe workshop for 5 rounds and try to turn a straight line from raw material to waste into loops. Up to 10 teams join a session with a code, each on its own computer. Up to 6 teams can also take turns on one device.
+A Dutch-language strategy game about circular business. Teams run a shoe workshop for 5 rounds and try to turn a straight line from raw material to waste into loops. A master starts a session with a password (`MASTER_PASSWORD` in `data.js`). Up to 10 teams join with a code, each on its own computer. Up to 6 teams can also take turns on one device.
 
 It is a static site without a build step. Sessions on several devices need a free Firebase database: **see `SESSIES.md`** (in Dutch). Without it, only the one-device game works. It is an app in the [Enterprise HUB](https://oskarenterprise.github.io/) and uses the same login.
 

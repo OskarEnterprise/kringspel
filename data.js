@@ -11,6 +11,10 @@ export const SETTINGS = {
   loan: 3,                             // borrow 3 coins, lose 3 points at the end
 };
 
+// The password for the master, who hosts and controls a session. It is only a threshold: this file
+// is public, so anyone who opens the source can read it.
+export const MASTER_PASSWORD = 'master';
+
 export const CARDS = [
   { id: 'redesign', naam: 'Slim herontwerp', group: 'ontwerp', cost: 3, points: 2, income: 1, tekst: 'Teken je schoen opnieuw, zodat hij makkelijk uit elkaar kan. Opent andere investeringen.' },
   { id: 'extra', naam: 'Tweede product', group: 'ontwerp', cost: 6, points: 3, income: 2, tekst: 'Breng naast je schoen een tweede circulair product uit.' },

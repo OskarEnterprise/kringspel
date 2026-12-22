@@ -17,23 +17,25 @@ De `apiKey` mag openbaar zijn. Hij zegt alleen welk project het is. De regels ui
 
 ## Wie mag wat?
 
-| | Spelleider | Team | Ander team |
+| | Master | Team | Ander team |
 |---|---|---|---|
-| Sessie starten (met de login van de HUB) | ja | | |
-| Rondes starten, team verwijderen, sessie sluiten | ja | nee | nee |
+| Sessie starten (met het masterwachtwoord) | ja | | |
+| Rondes starten, tussenstand tonen, team verwijderen, spel stoppen, sessie sluiten | ja | nee | nee |
 | Een atelier besturen | nee | alleen het eigen | nee |
 | Alle ateliers bekijken (met de code) | ja | ja | ja |
 
 De database controleert dit zelf. Een team speelt altijd op de computer en in de browser waarmee het binnenkwam. Herladen mag, een andere browser of een privévenster niet.
 
-De HUB-login bij het starten is een drempel, geen beveiliging: wie de code van de website kent, kan ze omzeilen.
+Het masterwachtwoord is `master`. Je wijzigt het in `data.js` bij `MASTER_PASSWORD`. Het is een drempel, geen echte beveiliging: `data.js` staat openbaar online, dus wie de code opent, kan het lezen. Wie het kent, kan een eigen sessie starten, maar geen lopende sessie overnemen.
 
 ## Een workshop geven
 
-1. Klik op **Start een nieuwe sessie** en toon de code.
+1. Klik op **Meld je aan als master**, vul het wachtwoord in en klik op **Start een nieuwe sessie**. Toon de code.
 2. Teams vullen de code en een naam in en richten hun atelier in.
-3. Start het spel. Na de quiz en na elke ronde zie je wie klaar is, en start jij de volgende ronde.
+3. Start het spel. Je ziet per team de coins, de circulariteit en wie klaar is. Klik na elke ronde op **Toon de tussenstand** en daarna op **Start ronde …**. Een team dat nog bezig is, houdt zijn aankopen, maar kan die ronde niets meer kopen.
 4. Klik na de eindstand op **Sluit de sessie en wis de gegevens**. Doe je dat niet, dan blijft de sessie in de database staan.
+
+Ging het venster van de master dicht? Open de site opnieuw op dezelfde computer en in dezelfde browser. Lukt dat niet vanzelf, meld je dan aan als master en kies **Ga verder met sessie …**.
 
 Laat teams een verzonnen naam kiezen en geen echte namen. De teamnamen en keuzes staan op servers van Google. Gebruik je dit met studenten, vraag dan bij de ICT-dienst na of dat mag.
 

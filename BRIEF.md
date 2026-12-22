@@ -7,7 +7,7 @@ A workshop game for The Enterprise that lets people feel the trade-off between s
 **Success:** a group can start without explanation, finish in half an hour, and name one choice that helped both money and circularity.
 
 ## What exists (version 2)
-- **Sessions:** a host starts a session with a code. Teams join from their own computer and can only play their own workshop; the database enforces this.
+- **Sessions:** one master starts a session with a password, gets a code and controls the rounds, the teams and the end. After every round everyone sees the standings. Teams join from their own computer and can only play their own workshop; the database enforces this.
 - **Watching:** a carousel shows every workshop live, with messages when another team opens a road, and short cheers.
 - **Own workshop:** each team picks a shoe, roof and flag that come back on its map, cards and podium. Ranks follow the number of open roads and do not change the score.
 - **Learning:** every card explains why it is circular, its downside and a question to discuss. People on the map react to what a team built. After each round, a team sees what its choices taught.

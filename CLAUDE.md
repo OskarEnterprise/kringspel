@@ -21,6 +21,7 @@ Static game in the Enterprise HUB. Read `BRIEF.md` for the goal, rules and roadm
 - Change numbers and texts in `data.js`, never in `app.js`.
 - Say "coins" and "circulariteit" to players, never "munten" or "punten". In the code they are `coins` and `points`.
 - Escape anything a player typed with `esc()`. Read another team only through `clean()`: it comes from another device.
+- One master leads a session (`meta.host`), with `MASTER_PASSWORD` from `data.js`, and does not play. After every round come the standings: `meta.round` is then x.5, so read it through `roundNow()` and `isStanding()`.
 - A device writes only its own team. The host writes only `meta`. News from others goes through `refresh()`, not `render()`, so hovering and typing go on.
 - A card, its road and its plot always share the colour of the card type. The black road is the linear chain.
 - Use relative paths (the app lives in `/kringspel/`). Only the HUB link and `hubUrl` use `/`.
