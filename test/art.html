@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="nl"><meta charset="UTF-8"><meta name="robots" content="noindex"><title>Kringspel illustraties</title>
+<link rel="stylesheet" href="../hub.css"><link rel="stylesheet" href="../app.css">
+<style>body{display:block;padding:16px}#g{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}#g div{background:#77C4CD;padding:6px;font-size:11px}#g svg{height:165px;width:100%}#h svg{width:100%;max-height:640px;background:#77C4CD}</style>
+<div id="g"></div><div id="h"></div><div id="b"></div><div id="p"></div>
+<script type="module">
+  import { TEXTURES } from '../iso.js'; import { art, draw, heroArt, podiumArt } from '../art.js';
+  document.body.insertAdjacentHTML('afterbegin', TEXTURES);
+  g.innerHTML = Object.keys(draw).map((k) => `<div>${k}${art(k)}</div>`).join(''); h.innerHTML = heroArt();
+  const { boardSvg } = await import('../board.js'); p.innerHTML = [[1], [1, 2], [1, 1, 3, 4]].map((r) => `<div class="scene flat">${podiumArt(r.map((place) => ({ place })))}</div>`).join(''); const all = Object.keys(draw).filter((k) => !/-/.test(k));
+  b.innerHTML = [['redesign', 'service'], all].map((o) => `<div class="boardwrap">${boardSvg(o)}</div>`).join('');
+</script></html>

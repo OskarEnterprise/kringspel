@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="nl"><meta charset="UTF-8"><meta name="robots" content="noindex"><title>Kringspel tests</title>
+<script type="importmap">{ "imports": { "node:test": "./shim.js", "node:assert/strict": "./shim-assert.js" } }</script>
+<h1>Kringspel tests</h1><ol id="out"></ol><p id="sum">Bezig…</p>
+<script type="module">
+  import { results } from './shim.js';
+  await import('./engine.test.mjs');
+  for (const r of results) { const li = document.createElement('li'); li.textContent = `${r.error ? 'FOUT' : 'OK'} · ${r.name}${r.error ? ' · ' + r.error : ''}`; out.append(li); }
+  sum.textContent = `${results.filter((r) => !r.error).length} van ${results.length} geslaagd`;
+</script></html>
