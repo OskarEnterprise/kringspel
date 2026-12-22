@@ -3,16 +3,21 @@
 ## Goal
 A workshop game for The Enterprise that lets people feel the trade-off between short-term money and circular choices. A game fits in 20 to 30 minutes and ends in a conversation.
 
-**Players:** students and staff with no prior knowledge, in 1 to 6 teams sharing a laptop, tablet or big screen.
+**Players:** students and staff with no prior knowledge, in up to 10 teams, each on its own computer, with a host.
 **Success:** a group can start without explanation, finish in half an hour, and name one choice that helped both money and circularity.
 
-## What exists (version 1)
-Team setup, quiz, 5 rounds, 15 investments, 4 events, subsidy, loans, undo, live business-model map, standings, final score with recap, discussion questions, automatic saving, HUB login, tests.
+## What exists (version 2)
+- **Sessions:** a host starts a session with a code. Teams join from their own computer and can only play their own workshop; the database enforces this.
+- **Watching:** a carousel shows every workshop live, with messages when another team opens a road, and short cheers.
+- **Own workshop:** each team picks a shoe, roof and flag that come back on its map, cards and podium. Ranks follow the number of open roads and do not change the score.
+- **Learning:** every card explains why it is circular, its downside and a question to discuss. People on the map react to what a team built. After each round, a team sees what its choices taught.
+- **Clear roads:** five card types with a colour, ten named circular roads. Hovering a card shows its road; hovering a road shows its cards.
+- Quiz, 5 rounds, 15 investments, 4 events, subsidy, loans, undo, sound, saving, tests, and a one-device game.
 
 ## Rules
-- Start: 1 coin, income 2, 0 points. The quiz has 5 questions; 4 or more correct gives 1 extra coin.
+- Start: 1 coin, income 2, 0 circulariteit. The quiz has 5 questions; 4 or more correct gives 1 extra coin.
 - Each round: receive income, get the subsidy result, face the event, then make at most 2 investments.
-- Points count once. Income counts every round. The very first investment gives 1 bonus point.
+- Circulariteit ("points" in the code) counts once. Income counts every round. The very first investment gives 1 bonus point.
 - "Schoen als dienst" costs the round number. Four cards need "Slim herontwerp" first; "Biolabel" needs "Hernieuwbare grondstoffen".
 - Events come in rounds 3 to 5, never repeat, and are the same for all teams.
 - Subsidy: 2 coins to apply, 50% chance, result next round, 2 tries at most, not in round 5.
@@ -27,7 +32,7 @@ HUB look: turquoise header with the yellow line, white cards with black outlines
 ### Illustration
 The look comes from isometric posters: one world, thin black lines, flat colour, hard black shadows, and a road that ties everything together.
 - Every card, event, quiz question and place has its own drawing, all in code (`art.js`), so they stay sharp and recolour with the brand.
-- The map is a town. The black road is the linear chain; every investment adds a building and opens a pink loop road. What you have not bought yet is a dashed empty plot.
+- The map is a town. The black road is the linear chain; every investment adds a building and opens a road in the colour of its card type. What you have not bought yet is a dashed empty plot.
 - Picture panels are turquoise, yellow or pink. An investment you cannot make now has a pale panel.
 - All drawings are original. Do not trace reference images or illustration kits.
 
@@ -50,7 +55,7 @@ Printable card set, printable result per team, and a mode with a large screen la
 *Done when:* both prints fit on A4 and the big-screen mode is readable from the back of a classroom.
 
 **4. Every team on its own device**
-GitHub Pages has no server, so this needs an external service. Compare options on cost, privacy and Howest IT rules, and ask before choosing.
+Built with Firebase Realtime Database. Tested on the real project with a host and 2 teams on one computer. Still to do: test with 6 real devices, clean up sessions that were never closed, and check the choice with Howest IT.
 *Done when:* 6 devices finish a game together, and a device that loses connection can rejoin.
 
 ## Out of scope

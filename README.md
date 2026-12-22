@@ -1,13 +1,13 @@
 # Kringspel · The Enterprise (Howest)
 
-A Dutch-language strategy game about circular business. Teams run a shoe workshop for 5 rounds and try to turn a straight line from raw material to waste into loops. It takes 1 to 6 teams, taking turns on one device.
+A Dutch-language strategy game about circular business. Teams run a shoe workshop for 5 rounds and try to turn a straight line from raw material to waste into loops. Up to 10 teams join a session with a code, each on its own computer. Up to 6 teams can also take turns on one device.
 
-It is a static site: no build step and no server. It is an app in the [Enterprise HUB](https://oskarenterprise.github.io/) and uses the same login.
+It is a static site without a build step. Sessions on several devices need a free Firebase database: **see `SESSIES.md`** (in Dutch). Without it, only the one-device game works. It is an app in the [Enterprise HUB](https://oskarenterprise.github.io/) and uses the same login.
 
 ## Put it online
 
 1. Sign in to GitHub as **OskarEnterprise** and create a **public** repository named exactly **`kringspel`**.
-2. Upload everything in this folder (**Add file → Upload files**), including the `fonts` and `test` folders.
+2. Upload everything in this folder (**Add file → Upload files**), including the `fonts`, `test` and `tools` folders.
 3. Go to **Settings → Pages**. Set *Source: Deploy from a branch*, branch `main`, folder `/ (root)`.
 4. After 1 to 2 minutes the game is at **https://oskarenterprise.github.io/kringspel/**.
 5. Add the card to the HUB: open `apps.json` in the `OskarEnterprise.github.io` repository and add this block after the last app (put a comma after the previous `}`):
@@ -35,9 +35,9 @@ Open this repository in Claude Code and say, for example: *"Read BRIEF.md and bu
 ## Try it and test it on your own computer
 
 ```bash
-python3 -m http.server 4178 --bind 127.0.0.1
+python3 tools/server.py
 ```
 
-Then open http://localhost:4178/ to play (the login is skipped there) or http://localhost:4178/test/ to run the tests.
+Then open http://localhost:4178/ to play (the login is skipped there) or http://localhost:4178/test/ to run the tests. With empty values in `online-config.js` this server also handles sessions itself; with the values filled in, local sessions use the real Firebase database. To play several teams on one computer, open http://localhost:4178, http://127.0.0.1:4178 and http://team2.localhost:4178: each address counts as another device.
 
-> The login keeps casual visitors out, but every file on GitHub Pages can be read publicly. Do not put confidential or personal data in this repository. Game progress and team names stay in the player's own browser.
+> The login keeps casual visitors out, but every file on GitHub Pages can be read publicly. Do not put confidential or personal data in this repository. In a session, team names and choices are stored in the Firebase database until the host closes the session; in the one-device game they stay in the browser.

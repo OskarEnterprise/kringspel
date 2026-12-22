@@ -7,7 +7,12 @@ const UPPER = curve([[0.2, 0.5], [0, 1.1, 0.05, 1.8, 0.2, 2.6], [0.7, 2.15, 1.25
 const SOLE = curve([[0.15, 0], [0, 0.1, 0, 0.45, 0.05, 0.6], [5.1, 0.6], [5.25, 0.4, 5.2, 0.1, 5, 0]]);
 const HIGH = curve([[0.2, 0.5], [0, 1.5, 0.05, 3, 0.1, 4.1], [1.9, 4.3], [1.9, 3, 2.2, 1.9, 3, 1.6], [4.3, 1.5, 4.9, 1.3, 4.9, 0.5]]);
 
+// The style of the team whose workshop is being drawn: { schoen, dak, vorm, vlag }, or null.
+let LOOK = null;
+export function withLook(look, make) { const old = LOOK; LOOK = look ?? null; try { return make(); } finally { LOOK = old; } }
+
 function shoe(s, x, y, z, { up = R, side = P, sole = W, high = false, lift = 0 } = {}) {
+  if (LOOK) { up = LOOK.schoen; side = up === P ? T : P; high = LOOK.vorm === 'hoog'; }
   const D = 1.8;
   s.slab(SOLE, [x, y, z], D, [sole, sole], { sideTex: null });
   s.line([[x + 0.05, y + D, z + 0.3], [x + 5.1, y + D, z + 0.3]]);
@@ -52,7 +57,8 @@ const place = {
   },
   factory(s, star) { // workshop with a sawtooth roof
     s.block(-2.6, -2, 0, 5.2, 4, 2.3, [W, W, Y], { r: 'dots' });
-    s.slab([[0, 0], [1.73, 0], [3.46, 0], [5.2, 0], [5.2, 0.1], [5.2, 1.3], [3.46, 0.15], [3.46, 1.3], [1.73, 0.15], [1.73, 1.3], [0, 0.15]], [-2.6, -2, 2.3], 4, [R, P]);
+    s.slab([[0, 0], [1.73, 0], [3.46, 0], [5.2, 0], [5.2, 0.1], [5.2, 1.3], [3.46, 0.15], [3.46, 1.3], [1.73, 0.15], [1.73, 1.3], [0, 0.15]], [-2.6, -2, 2.3], 4, LOOK ? [LOOK.dak === P ? R : W, LOOK.dak] : [R, P]);
+    if (LOOK) flag(s, 2, -1.4, 3.2);
     s.onL(-2.1, 2, 0.8, 1, 0.9, T).onL(-0.8, 2, 0.8, 1, 0.9, T).onL(0.8, 2, 0, 1.3, 1.7, K);
     s.onR(2.6, -1.3, 0.7, 1, 1, W).onR(2.6, 0.3, 0.7, 1, 1, W);
     if (star) { s.slab(curve([[0, 0], [0.45, 0], [0.45, 3], [0.22, 3.6], [0, 3]]), [-2.2, 1.2, 3.4], 0.45, [Y, Y]); s.face([[-2.2, 1.65, 6.4], [-1.75, 1.65, 6.4], [-1.98, 1.65, 7]], W); }
@@ -79,6 +85,20 @@ const place = {
     return shoe(s.at(...shift(s, -0.9, -0.4, 2.3, 0.4)), 0, 0, 0, { up: W, side: T });
   },
 };
+const FLAG = {
+  ster: Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 0.26 : 0.6; return [Math.cos(a) * r, Math.sin(a) * r]; }),
+  hart: curve([[0, -0.55], [-0.9, 0.1, -0.6, 0.75, 0, 0.3], [0.6, 0.75, 0.9, 0.1, 0, -0.55]]),
+  blad: curve([[-0.45, -0.5], [-0.7, 0.3, 0, 0.6, 0.55, 0.55], [0.6, -0.1, 0.2, -0.7, -0.45, -0.5]]),
+  ring: circle(0.5),
+};
+function flag(s, x, y, z) { // the team's own flag on the roof
+  s.pole([x, y, z], [x, y, z + 4], 3);
+  s.face([[x, y, z + 2.2], [x + 2.4, y, z + 2.2], [x + 2.4, y, z + 4], [x, y, z + 4]], LOOK.schoen);
+  const dark = LOOK.schoen === P;
+  s.face(FLAG[LOOK.vlag].map(([u, v]) => [x + 1.2 + u, y, z + 3.1 + v]), dark ? Y : K);
+  if (LOOK.vlag === 'ring') s.face(circle(0.24).map(([u, v]) => [x + 1.2 + u, y, z + 3.1 + v]), LOOK.schoen);
+  return s;
+}
 const shift = (s, x, y, z, k) => { const [ox, oy, oz, sk] = s.o; return [ox + x * sk, oy + y * sk, sk * k, oz + z * sk]; };
 
 /* ---------- investments ---------- */
@@ -209,6 +229,7 @@ const events = {
     box(-2.8, -2, 0, T); box(-2.8, -2, 1.5, R); box(-2.8, -0.2, 0, Y); s.pole([-2.9, 2.9, 0], [-2.9, 2.9, 1.6], 5);
     s.block(-3.1, 2.7, 1.4, 6, 0.3, 0.45, [W, W, W]); for (let i = 0; i < 5; i++) s.onL(-2.9 + i * 1.2, 3, 1.4, 0.6, 0.45, R); return s.pole([2.7, 2.9, 0], [2.7, 2.9, 1.4], 5);
   },
+  shoe(s) { s.tube(0, 0, 0, 3.1, 0.5, [W, W]); s.at(...shift(s, -2.4, -0.9, 0.5, 0.95)); return shoe(s, 0, 0, 0); },
   support(s) {
     s.block(-1.9, -1.9, 0, 3.8, 3.8, 2.4, [R, R, P], { l: 'dots' }).block(-2.1, -2.1, 2.4, 4.2, 4.2, 0.7, [R, R, P]);
     s.onL(-0.4, 2.1, 2.4, 0.8, 0.7, Y).onL(-0.4, 1.9, 0, 0.8, 2.4, Y).onR(2.1, -0.4, 2.4, 0.8, 0.7, Y).onR(1.9, -0.4, 0, 0.8, 2.4, Y).onT(-0.4, -2.1, 3.1, 0.8, 4.2, Y).onT(-2.1, -0.4, 3.1, 4.2, 0.8, Y);
@@ -230,7 +251,7 @@ function hero(s) { // giant shoe inside a ring road
 const cache = {};
 const once = (key, make) => (cache[key] ??= make());
 export const draw = { ...cards, ...Object.fromEntries(Object.entries(place).map(([k, f]) => [`place-${k}`, f])), ...Object.fromEntries(Object.entries(events).map(([k, f]) => [`event-${k}`, f])) };
-export const art = (id) => once(id, () => { const s = new Scene(); draw[id](s); return s.svg(); });
+export const art = (id, look) => once(id + JSON.stringify(look ?? ''), () => withLook(look, () => { const s = new Scene(); draw[id](s); return s.svg(); }));
 export const heroArt = () => once('hero', () => { const s = new Scene(); hero(s); const [a, b, c, d] = s.box2, m = 10; return `<svg class="iso hero-art" viewBox="${a - m} ${b - m} ${c - a + 2 * m} ${d - b + 2 * m}" aria-hidden="true">${s.road}${s.body()}</svg>`; });
 export { tree, person };
 
@@ -244,7 +265,7 @@ export function podiumArt(rows) {
     s.at(x, -x); s.block(-1.5, -1.5, 0, 3, 3, h, block[p], { r: 'dots' });
     const [a, b] = s.p([0, 1.5, h / 2]);
     s.ink.push(`<text transform="matrix(.866 .5 0 1 ${a.toFixed(1)} ${(b + 13).toFixed(1)})" text-anchor="middle" font-size="36" font-weight="800" fill="#000" stroke="none">${p + 1}</text>`);
-    s.at(x, -x, 1.5, h); person(s, 0, 0, shirt[p]);
+    s.at(x, -x, 1.5, h); person(s, 0, 0, top[i].team?.stijl?.schoen ?? shirt[p]);
     if (!p) { s.at(x, -x, 1, h); s.slab([[-0.5, 0], [0.5, 0], [0.6, 0.7], [0.25, 0.35], [0, 0.8], [-0.25, 0.35], [-0.6, 0.7]], [0, 0, 3.35], 0.3, [Y, Y]); }
   }
   s.at(-5.4, 4); tree(s, 0, 0, 2.6); s.at(5.6, -4.6); tree(s, 0, 0, 2.2, T, 'dots');
