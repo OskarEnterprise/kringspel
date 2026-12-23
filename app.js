@@ -98,11 +98,10 @@ const shoeArt = (t) => art('event-shoe', t.stijl);
 
 /** What a card does on the map, in words. */
 function effect(id, t = team()) {
-  if (E.card(id).bill) return { group: 'lineair', ways: [], kort: 'Snel voordeel, later een rekening', titel: 'Shortcut', tekst: `${LEER[id].waarom} Maar deze keuze opent geen enkele weg.` };
+  if (E.card(id).bill) return { group: 'lineair', ways: [], kort: 'Snel voordeel. Is het dat waard?', titel: 'Shortcut', tekst: `${LEER[id].waarom} Maar deze keuze opent geen enkele weg.` };
   const [w] = waysOf(id);
   if (w) { const open = openWays(t).includes(w); return { group: w.group, ways: [w.id], kort: open ? `Versterkt de ${w.naam}` : `Opent de ${w.naam}`, titel: w.naam, tekst: open && !t.owned.includes(id) ? `Deze weg is al open. ${E.card(id).naam} maakt hem sterker.` : w.uitleg }; }
-  const next = CARDS.filter((c) => c.needs === id);
-  if (next.length) return { group: E.card(id).group, ways: [...new Set(next.flatMap((c) => waysOf(c.id).map((x) => x.id)))], kort: `Sleutel tot ${next.length} kaarten`, titel: 'Sleutelkaart', tekst: `Zelf opent dit geen weg. Je hebt het wel nodig voor ${next.map((c) => c.naam).join(', ')}.` };
+  if (CARDS.some((c) => c.needs === id)) return { group: E.card(id).group, ways: [], kort: 'Opent zelf geen weg', titel: 'Een basis', tekst: 'Zelf opent dit geen weg. Misschien kan je er later op doorbouwen.' };
   return { group: E.card(id).group, ways: [], kort: 'Geen weg, wel kans op coins', titel: 'Subsidie', tekst: `Dit opent geen weg. Lukt het, dan krijg je ${coins(S.subsidyCoins)} om er zelf een te openen.` };
 }
 
@@ -117,7 +116,7 @@ function captionHtml(c) {
   if (!c.me) {
     const last = t.log.slice(-3).reverse().map((l) => E.card(l.id).naam).join(', ');
     return `<div><b>Je kijkt mee bij ${esc(t.naam)}</b><span>${last ? `Laatste keuzes: ${esc(last)}.` : 'Nog niets gekozen.'}</span></div>
-      ${st.on && st.game && chatOpen() ? `<div class="cheers">${CHEERS.map((x, i) => `<button class="small ghost" data-do="cheer" data-s="${i}">${x}</button>`).join('')}</div>` : ''}${st.game ? '<button class="small" data-do="look" data-k="">Naar ons atelier</button>' : ''}`;
+      ${st.on && st.game && chatOpen() ? `<div class="cheers">${CHEERS.map((x, i) => `<button class="small ghost" data-do="cheer" data-s="${i}">${x}</button>`).join('')}</div>` : ''}${st.game ? '<button class="small" data-do="look" data-k="">Naar mijn atelier</button>' : ''}`;
   }
   const v = voice(PLACE_BY_ROUND[roundNow()] ?? 'factory', t);
   return `<div><b>${v.wie}</b><span>“${v.tekst}”</span></div><small>Tik op een gebouw of een weg op de kaart.</small>`;
@@ -187,14 +186,14 @@ function vStart() {
   const saved = load();
   return shell(`<section class="intro ${form.code ? 'invited' : ''}">
     <div class="lead"><h1>Maak van je lijn een <span class="hl">kring</span></h1>
-      <p>Jullie leiden een schoenenatelier. In ${S.rounds} rondes bouwen jullie een stad waar niets verloren gaat. Elke keuze opent een nieuwe weg, of kost jullie de volgende.</p></div>
+      <p>Je leidt een schoenenatelier. In ${S.rounds} rondes bouw je een stad waar niets verloren gaat. Elke keuze opent een nieuwe weg, of kost je de volgende.</p></div>
     <div class="scene heroscene">${heroArt()}</div>
     <div class="rules facts"><p><b>Coins</b> heb je nodig om te investeren. <b>Circulariteit</b> bepaalt wie wint.</p>
       <ul><li>Je doet hoogstens ${S.buysPerRound} investeringen per ronde.</li><li>Circulariteit krijg je één keer. Inkomen krijg je elke ronde.</li><li>Vanaf ronde ${S.eventsFrom} gebeurt er telkens iets onverwachts.</li><li>Op het einde tellen ${S.coinsPerPoint} coins als 1 circulariteit.</li></ul></div>
     <div class="panel">
       <form id="joinForm"><h2>Doe mee met je team</h2>
         <label>Code van de sessie<input name="code" class="code" maxlength="5" value="${esc(form.code)}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
-        <label>Naam van jullie atelier<input name="naam" maxlength="20" value="${esc(form.naam)}" autocomplete="off" required></label>
+        <label>Naam van je atelier<input name="naam" maxlength="20" value="${esc(form.naam)}" autocomplete="off" required></label>
         <p class="err" id="formErr" role="alert">${esc(form.error)}</p>
         <button type="submit" ${form.busy ? 'disabled' : ''}>${form.busy ? 'Verbinden…' : 'Stap binnen'}</button></form>
       <div class="or"><span>Geef jij de workshop?</span></div>
@@ -216,10 +215,10 @@ function styleEditor(t) {
   const s = t.stijl, sw = (k, title) => `<fieldset><legend>${title}</legend><div class="swatches">${STIJL[k].map((c) => `<button type="button" data-do="style" data-k="${k}" data-v="${c}" aria-pressed="${s[k] === c}" aria-label="${KLEURNAAM[c]}" style="--c:${c}"></button>`).join('')}</div></fieldset>`;
   const ch = (k, title) => `<fieldset><legend>${title}</legend><div class="seg">${Object.entries(STIJL[k]).map(([v, n]) => `<button type="button" data-do="style" data-k="${k}" data-v="${v}" aria-pressed="${s[k] === v}">${n}</button>`).join('')}</div></fieldset>`;
   return `<div class="styler" id="styler"><div class="scene pair"><div>${art('place-factory', s)}</div><div>${shoeArt(t)}</div></div>
-    <div class="choices">${ch('vorm', 'Jullie schoen')}${sw('schoen', 'Kleur van de schoen')}${sw('dak', 'Dak van het atelier')}${ch('vlag', 'Vlag')}</div></div>`;
+    <div class="choices">${ch('vorm', 'Je schoen')}${sw('schoen', 'Kleur van de schoen')}${sw('dak', 'Dak van het atelier')}${ch('vlag', 'Vlag')}</div></div>`;
 }
 function vStyle() {
-  return shell(`<section class="narrow wide"><p class="eyebrow">${esc(team().naam)}</p><h1>Richt jullie atelier in</h1><p>Deze schoen en dit gebouw zie je straks overal terug op jullie kaart.</p>${styleEditor(team())}
+  return shell(`<section class="narrow wide"><p class="eyebrow">${esc(team().naam)}</p><h1>Richt je atelier in</h1><p>Deze schoen en dit gebouw zie je straks overal terug op je kaart.</p>${styleEditor(team())}
     <button data-do="styledone">Klaar, start de quiz</button></section>`);
 }
 
@@ -227,12 +226,12 @@ const joinLink = () => `${location.origin}${location.pathname}?code=${st.on.code
 function vLobby() {
   const link = joinLink();
   return shell(`<section class="lobby"><div>
-      <p class="eyebrow">${isHost() ? 'Jouw sessie' : 'Jullie zijn binnen'}</p><h1>${isHost() ? 'Deel deze code' : 'Wachten op de start'}</h1>
+      <p class="eyebrow">${isHost() ? 'Jouw sessie' : 'Je bent binnen'}</p><h1>${isHost() ? 'Deel deze code' : 'Wachten op de start'}</h1>
       <div class="invite">${isHost() ? `<button class="qrbtn" data-do="bigqr" aria-label="Toon de QR-code groot">${qrSvg(link)}</button>` : ''}<div><div class="bigcode" aria-label="Code ${st.on.code.split('').join(' ')}">${[...st.on.code].map((c) => `<span>${c}</span>`).join('')}</div>${isHost() ? '<p>Scan de QR-code met je gsm, of vul de code in.</p>' : ''}</div></div>
       ${isHost() ? `<p>Zonder QR-code? Surf naar <b>${esc(link.replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</b> en vul de code in.</p><button class="ghost small" data-do="copy" data-t="${esc(link)}">Kopieer de link</button>` : '<p>De master start het spel zodra iedereen er is.</p>'}
       <h2 class="gap">Teams</h2><div id="crewlist">${crewList()}</div>
       ${masterTools()}</div>
-    <div>${st.game ? `<h2>Richt jullie atelier intussen in</h2><p>Deze schoen en dit gebouw zie je straks overal terug op jullie kaart.</p>${styleEditor(team())}` : `<div class="scene">${art('place-factory')}</div>`}</div></section>
+    <div>${st.game ? `<h2>Richt je atelier intussen in</h2><p>Deze schoen en dit gebouw zie je straks overal terug op je kaart.</p>${styleEditor(team())}` : `<div class="scene">${art('place-factory')}</div>`}</div></section>
     ${isHost() ? `<div class="actionbar" id="hostbar">${hostBar()}</div>` : ''}`, '', true);
 }
 /** For the master: where a team stands right now. */
@@ -261,16 +260,16 @@ function vQuiz() {
   return shell(`<section class="duo"><div class="scene q${q.i % 3}">${art(item.beeld, team().stijl)}</div><div><p class="eyebrow">${esc(team().naam)} · vraag ${q.i + 1} van ${QUIZ.length}</p>
     <h1>${esc(item.vraag)}</h1>
     <div class="answers">${q.order[q.i].map((a) => `<button class="answer ${done ? (a === 0 ? 'right' : a === q.picked ? 'wrong' : '') : ''}" data-do="answer" data-a="${a}" ${done ? 'disabled' : ''}>${done && a === 0 ? '✓ ' : done && a === q.picked ? '✕ ' : ''}${esc(item.antwoorden[a])}</button>`).join('')}</div>
-    ${done ? `<p class="explain" role="status"><b>${q.picked === 0 ? 'Juist.' : 'Niet juist.'}</b> ${esc(item.uitleg)}</p><button data-do="nextq">${q.i + 1 < QUIZ.length ? 'Volgende vraag' : 'Bekijk jullie startkapitaal'}</button>` : `<p class="hint">Vanaf ${S.quizBonusFrom} juiste antwoorden krijg je een extra coin.</p>`}</div></section>`);
+    ${done ? `<p class="explain" role="status"><b>${q.picked === 0 ? 'Juist.' : 'Niet juist.'}</b> ${esc(item.uitleg)}</p><button data-do="nextq">${q.i + 1 < QUIZ.length ? 'Volgende vraag' : 'Bekijk je startkapitaal'}</button>` : `<p class="hint">Vanaf ${S.quizBonusFrom} juiste antwoorden krijg je een extra coin.</p>`}</div></section>`);
 }
 function vQuizDone() {
   const t = team(), bonus = t.quiz >= S.quizBonusFrom, last = st.turn + 1 >= st.game.teams.length;
   return shell(`<section class="duo"><div class="scene ${bonus ? 'q1' : 'q0'}">${art(bonus ? 'event-support' : 'place-factory', t.stijl)}</div><div><p class="eyebrow">${esc(t.naam)}</p><h1>${t.quiz} van ${QUIZ.length} juist</h1>
-    <p>${bonus ? 'Jullie verdienen een extra coin.' : `Geen extra coin deze keer. Je had er ${S.quizBonusFrom} juist nodig.`} Jullie starten ronde 1 met ${coins(t.coins + t.income)}.</p>
+    <p>${bonus ? 'Je verdient een extra coin.' : `Geen extra coin deze keer. Je had er ${S.quizBonusFrom} juist nodig.`} Je start ronde 1 met ${coins(t.coins + t.income)}.</p>
     <button data-do="quiznext">${st.on ? 'Wij zijn klaar' : last ? 'Start ronde 1' : `Geef door aan ${esc(st.game.teams[st.turn + 1].naam)}`}</button></div></section>`);
 }
 function vReady() {
-  return shell(`<section class="duo"><div class="scene q${(st.turn + 1) % 3}">${art('place-factory', team().stijl)}</div><div><p class="eyebrow">Ronde ${st.game.round} · ${rankOf(team())}</p><h1>${esc(team().naam)} is aan de beurt</h1><button data-do="go">Open ons atelier</button></div></section>`, pips());
+  return shell(`<section class="duo"><div class="scene q${(st.turn + 1) % 3}">${art('place-factory', team().stijl)}</div><div><p class="eyebrow">Ronde ${st.game.round} · ${rankOf(team())}</p><h1>${esc(team().naam)} is aan de beurt</h1><button data-do="go">Open mijn atelier</button></div></section>`, pips());
 }
 
 /* ---------- a round ---------- */
@@ -278,7 +277,6 @@ const billText = (n) => [n.coins && `${sign(n.coins)} coins`, n.points && `${sig
 function newsHtml(t) {
   return t.news.map((n) => {
     if (n.type === 'subsidy') return `<div class="news ${n.ok ? 'good' : 'bad'}"><i class="pic">${art('subsidy')}</i><b>${n.ok ? 'Subsidie goedgekeurd' : 'Subsidie afgekeurd'}</b><span>${n.ok ? `Je krijgt ${coins(S.subsidyCoins)} en 1 circulariteit.` : t.tries < S.subsidyTries ? 'Je mag nog één keer aanvragen.' : 'Je kan niet opnieuw aanvragen.'}</span></div>`;
-    if (n.type === 'autoloan') return `<div class="news bad"><b>De bank sprong bij</b><span>Jullie stonden nog onder nul. Jullie schuld steeg met ${coins(n.value)}.</span></div>`;
     if (n.type === 'bill') return `<div class="news event short"><i class="pic">${art(n.id)}</i><div><b>${esc(REKENING[n.id].titel)}</b><span>${esc(REKENING[n.id].tekst)}</span><em>${esc(LEER[n.id].vraag)}</em></div><strong>${billText(n)}</strong></div>`;
     if (n.type === 'event') { const e = EVENTS[n.id], good = n.value > 0 || n.id === 'support'; return `<div class="news event ${n.value < 0 ? 'bad' : good ? 'good' : ''}"><i class="pic">${art(`event-${n.id}`)}</i><div><b>${esc(e.naam)}</b><span>${esc(e.tekst)}</span><em>${esc(EVENT_LEER[n.id])}</em></div>${n.id === 'support' ? '' : `<strong>${n.value ? `${sign(n.value)} ${Math.abs(n.value) === 1 ? 'coin' : 'coins'}` : 'Geen verlies'}</strong>`}</div>`; }
     return '';
@@ -289,7 +287,7 @@ function cardState(c) {
   const t = team(), g = st.game, ev = E.eventFor(g), why = E.blocked(t, c.id, g.round, ev), sub = c.id === 'subsidy';
   return { why, sub, cost: E.costOf(c.id, g.round, ev), full: c.cost === 'R' ? g.round : c.cost, label: why === 'needs' ? `Eerst ${E.card(c.needs).naam}` : why ? WHY[why] : sub ? 'Aanvragen' : 'Investeer' };
 }
-const figures = (c, s) => c.bill ? `<dl><div><dt>Kost</dt><dd>${s.cost}</dd></div><div><dt>Nu meteen</dt><dd>${c.now ? `+${c.now} coins` : c.points ? `+${c.points} circ.` : `${sign(c.income)} per ronde`}</dd></div><div><dt>Later</dt><dd>Rekening</dd></div></dl>` : `<dl><div><dt>Kost</dt><dd>${s.cost < s.full ? `<s>${s.full}</s> ` : ''}${s.cost}</dd></div><div><dt>Circulariteit</dt><dd>${s.sub ? `${c.points}?` : `+${c.points}`}</dd></div><div><dt>${s.sub ? 'Coins' : 'Per ronde'}</dt><dd>${s.sub ? `${S.subsidyCoins}?` : sign(c.income)}</dd></div></dl>`;
+const figures = (c, s) => c.bill ? `<dl><div><dt>Kost</dt><dd>${s.cost}</dd></div><div><dt>Nu meteen</dt><dd>${c.now ? `+${c.now} coins` : c.points ? `+${c.points} circ.` : `${sign(c.income)} per ronde`}</dd></div></dl>` : `<dl><div><dt>Kost</dt><dd>${s.cost < s.full ? `<s>${s.full}</s> ` : ''}${s.cost}</dd></div><div><dt>Circulariteit</dt><dd>${s.sub ? `${c.points}?` : `+${c.points}`}</dd></div><div><dt>${s.sub ? 'Coins' : 'Per ronde'}</dt><dd>${s.sub ? `${S.subsidyCoins}?` : sign(c.income)}</dd></div></dl>`;
 function cardHtml(c) {
   const s = cardState(c), e = effect(c.id), unlocked = c.needs && justBought.includes(c.needs);
   return `<article class="inv g-${c.group} ${s.why ? 'no' : ''} ${s.why === 'owned' ? 'owned' : ''} ${unlocked ? 'unlocked' : ''}" data-inv="${c.id}">
@@ -315,14 +313,14 @@ function vRound() {
 /** What a team did in one round, with the lesson behind it. */
 function lessons(t, round) {
   const l = t.log.filter((x) => x.round === round);
-  if (!l.length) return '<p class="hint">Jullie kochten niets. Sparen kan ook een plan zijn.</p>';
-  return `<ul class="lessons">${l.map(({ id }) => `<li class="g-${E.card(id).group}"><i>${art(id, t.stijl)}</i><div><b>${esc(E.card(id).naam)}</b><span>${esc(E.card(id).bill ? LEER[id].keerzijde : LEER[id].waarom)}</span><em>${esc(LEER[id].vraag)}</em></div></li>`).join('')}</ul>`;
+  if (!l.length) return '<p class="hint">Je kocht niets. Sparen kan ook een plan zijn.</p>';
+  return `<ul class="lessons">${l.map(({ id }) => `<li class="g-${E.card(id).group}"><i>${art(id, t.stijl)}</i><div><b>${esc(E.card(id).naam)}</b><span>${esc(LEER[id].waarom)}</span><em>${esc(LEER[id].vraag)}</em></div></li>`).join('')}</ul>`;
 }
 function vWait() { // online: waiting for the others, or the host's overview
   const r = roundNow(), mine = !!st.game;
-  return shell(`<section class="hud"><div><p class="eyebrow">${r ? `Ronde ${r} van ${S.rounds}` : 'Quiz'}</p><h1>${mine ? 'Jullie zijn klaar' : 'Zo bouwen de teams'}</h1></div></section>
+  return shell(`<section class="hud"><div><p class="eyebrow">${r ? `Ronde ${r} van ${S.rounds}` : 'Quiz'}</p><h1>${mine ? 'Je bent klaar' : 'Zo bouwen de teams'}</h1></div></section>
     <div class="play">${stage()}<section class="side"><h2>Wie is klaar?</h2><div id="crewlist">${crewList()}</div>
-      ${mine && r ? `<h2 class="gap">Dit deden jullie</h2>${lessons(team(), r)}` : mine ? '<p>Zodra iedereen klaar is, start ronde 1.</p>' : '<p class="hint">Bekijk een team door op zijn naam te klikken. Jij beslist wanneer iedereen de tussenstand ziet.</p>'}${masterTools()}</section></div>
+      ${mine && r ? `<h2 class="gap">Dit deed je</h2>${lessons(team(), r)}` : mine ? '<p>Zodra iedereen klaar is, start ronde 1.</p>' : '<p class="hint">Bekijk een team door op zijn naam te klikken. Jij beslist wanneer iedereen de tussenstand ziet.</p>'}${masterTools()}</section></div>
     ${isHost() ? `<div class="actionbar" id="hostbar">${hostBar()}</div>` : ''}`, pips(), true);
 }
 
@@ -341,7 +339,7 @@ function vBetween() {
   const r = roundNow();
   return shell(`<section class="between"><div><p class="eyebrow">Einde van ronde ${r} van ${S.rounds}</p><h1>Tussenstand</h1><div id="standings">${standings()}</div>
       <p class="hint">Score = circulariteit + 1 per ${S.coinsPerPoint} coins, min je schuld.</p></div>
-    <div>${st.on && st.game ? `<h2>Dit deden jullie</h2>${lessons(team(), r)}<p class="hint">De master start ronde ${r + 1}.</p>` : `<h2>Praat erover</h2><ul class="rules"><li>Welke keuze van deze ronde had het meeste effect?</li><li>Wie spaart er, en waarvoor?</li><li>Welke weg wil je volgende ronde openen?</li></ul>`}${chatBox()}${masterTools()}</div></section>
+    <div>${st.on && st.game ? `<h2>Dit deed je</h2>${lessons(team(), r)}<p class="hint">De master start ronde ${r + 1}.</p>` : `<h2>Praat erover</h2><ul class="rules"><li>Welke keuze van deze ronde had het meeste effect?</li><li>Wie spaart er, en waarvoor?</li><li>Welke weg wil je volgende ronde openen?</li></ul>`}${chatBox()}${masterTools()}</div></section>
     ${st.on ? (isHost() ? `<div class="actionbar" id="hostbar">${hostBar()}</div>` : '') : `<div class="actionbar"><button data-do="nextround">Start ronde ${r + 1}</button></div>`}`, pips(), true);
 }
 function recap(t) { return `<ol class="recap">${Array.from({ length: S.rounds }, (_, i) => `<li>${t.log.filter((x) => x.round === i + 1).map((x) => `<span class="chip g-${E.card(x.id).group}">${esc(E.card(x.id).naam)}</span>`).join(' ') || 'Niets gekocht'}${(t.sold ?? []).filter((x) => x.round === i + 1).map((x) => ` <span class="chip sold">Verkocht: ${esc(E.card(x.id).naam)}</span>`).join('')}</li>`).join('')}</ol>`; }
@@ -352,7 +350,7 @@ function vEnd() {
       <div class="scene flat">${podiumArt(rows)}</div>${table(rows)}<p class="hint">Score = circulariteit + 1 per ${S.coinsPerPoint} coins, min je schuld.</p>
       ${late.length ? `<div class="news event short"><i class="pic">${art(late[0].team.bills[0].id)}</i><div><b>De laatste rekeningen</b>${late.map((c) => `<span><b>${esc(c.team.naam)}</b> betaalt nog voor ${c.team.bills.map((b) => esc(E.card(b.id).naam)).join(' en ')}.</span>`).join('')}<em>Een shortcut haalt je altijd in, ook na de laatste ronde.</em></div></div>` : ''}${chatBox()}</div>
     <div><h2>Wandel door de ateliers</h2>${stage()}<h2 class="gap">Keuzes per ronde</h2><div id="recap">${recap(looked().team)}</div>
-      <h2 class="gap">Praat erover</h2><ul class="rules"><li>Welke investering hielp zowel je circulariteit als je inkomen?</li><li>Wat zou je in ronde 1 anders doen?</li><li>Welke weg zou jullie eigen organisatie als eerste kunnen openen?</li></ul>
+      <h2 class="gap">Praat erover</h2><ul class="rules"><li>Welke investering hielp zowel je circulariteit als je inkomen?</li><li>Wat zou je in ronde 1 anders doen?</li><li>Welke weg zou je eigen organisatie als eerste kunnen openen?</li></ul>
       ${st.on ? (isHost() ? `<div class="tools">${muteButton()}<button data-do="closesession">Sluit de sessie en wis alles</button></div>` : '') : '<button data-do="again">Speel opnieuw</button>'}</div></section>`, '', true);
 }
 
@@ -385,7 +383,7 @@ function info(id) {
   const d = $('#info') ?? document.body.appendChild(Object.assign(document.createElement('dialog'), { id: 'info' }));
   d.className = `g-${c.group}`; d.setAttribute('aria-label', c.naam);
   d.innerHTML = `<div class="pic">${art(id, team().stijl)}<span class="grp">${GROUPS[c.group].naam}</span></div><div class="body"><h2>${esc(c.naam)}</h2><p class="opens">${lane(c.group)}${esc(e.kort)}</p>
-    <dl class="learn"><dt>Strategie</dt><dd>${esc(l.r)}</dd><dt>${c.bill ? 'Waarom verleidelijk?' : 'Waarom circulair?'}</dt><dd>${esc(l.waarom)}</dd><dt>${c.bill ? 'Wat komt er later?' : 'De keerzijde'}</dt><dd>${esc(l.keerzijde)}</dd></dl><p class="ask">${esc(l.vraag)}</p>
+    <dl class="learn"><dt>Strategie</dt><dd>${esc(l.r)}</dd><dt>${c.bill ? 'Waarom verleidelijk?' : 'Waarom circulair?'}</dt><dd>${esc(l.waarom)}</dd>${c.bill ? '' : `<dt>De keerzijde</dt><dd>${esc(l.keerzijde)}</dd>`}</dl><p class="ask">${esc(l.vraag)}</p>
     ${figures(c, s)}<div class="row"><button class="ghost" data-do="closeinfo">Terug</button><button data-do="buy" data-id="${id}" ${s.why ? 'disabled' : ''}>${esc(s.label)}</button></div></div>`;
   d.showModal();
 }
@@ -410,7 +408,7 @@ function explain(first = false, i = 0) {
 function demo(soort) {
   const out = $('#demo');
   if (soort === 'subsidie') { const ok = rng() < S.subsidyChance; out.innerHTML = ok ? `<b>Goedgekeurd!</b> Volgende ronde krijg je ${coins(S.subsidyCoins)}.` : `<b>Afgekeurd.</b> Je bent ${coins(E.card('subsidy').cost)} kwijt.`; fx.play(ok ? 'good' : 'bad'); if (!ok) fx.shake(out); }
-  else { const e = EVENTS[pick(Object.keys(EVENTS))]; out.innerHTML = `<b>${esc(e.naam)}.</b> ${esc(e.tekst)}`; fx.play('round'); }
+  else { const e = EVENTS[pick(Object.keys(EVENTS))]; out.innerHTML = `<b>${esc(e.naam)}.</b> ${esc(e.tekst.split(/(?<=\.) /)[0])}`; fx.play('round'); }
 }
 
 /* ---------- bank: borrow, pay back, sell ---------- */
@@ -418,14 +416,14 @@ const NOSALE = { fresh: 'Net gekocht. Gebruik “Maak ongedaan”.', once: 'Je v
 const bankName = (t) => (E.canBorrow(t) ? 'Lenen of verkopen' : t.debt ? 'Verkopen of afbetalen' : 'Verkopen');
 function bankHtml() {
   const t = team(), r = st.game.round, low = t.coins < 0, owned = t.owned.filter((id) => !E.card(id).bill);
-  const why = t.news.filter((n) => ['income', 'event', 'bill', 'subsidy'].includes(n.type)).map((n) => ({ income: ['Jullie inkomen', n.value], event: [EVENTS[n.id]?.naam, n.value], bill: [E.card(n.id ?? '')?.naam, n.coins], subsidy: ['Subsidie', n.ok ? S.subsidyCoins : 0] }[n.type])).filter(([, v]) => v);
-  return `<div class="pic ${low ? 'pink' : 'turquoise'}">${art(low ? 'waste' : 'subsidy')}</div><div class="body"><h2>${low ? `Jullie staan ${coins(-t.coins)} onder nul` : t.coins ? bankName(t) : 'Jullie coins zijn op'}</h2>
-    <p>${low ? 'Geen paniek, jullie spelen gewoon verder. Leen van de bank of verkoop iets, tot je weer op nul of hoger staat.' : E.canBorrow(t) ? 'Je kan lenen of iets verkopen. Je mag ook gewoon wachten op nieuw inkomen.' : 'Verkopen kan één keer per ronde. Lenen kan alleen als je op nul of onder nul staat.'}</p>
+  const why = t.news.filter((n) => ['income', 'event', 'bill', 'subsidy'].includes(n.type)).map((n) => ({ income: ['Je inkomen', n.value], event: [EVENTS[n.id]?.naam, n.value], bill: [E.card(n.id ?? '')?.naam, n.coins], subsidy: ['Subsidie', n.ok ? S.subsidyCoins : 0] }[n.type])).filter(([, v]) => v);
+  return `<div class="pic ${low ? 'pink' : 'turquoise'}">${art(low ? 'waste' : 'subsidy')}</div><div class="body"><h2>${low ? `Je staat ${coins(-t.coins)} onder nul` : t.coins ? bankName(t) : 'Je coins zijn op'}</h2>
+    <p>${low ? 'Geen paniek, je speelt gewoon verder. Leen van de bank of verkoop iets, tot je weer op nul of hoger staat.' : E.canBorrow(t) ? 'Je kan lenen of iets verkopen. Je mag ook gewoon wachten op nieuw inkomen.' : 'Verkopen kan één keer per ronde. Lenen kan alleen als je op nul of onder nul staat.'}</p>
     ${low && why.length ? `<p class="why">Zo kwam dat: ${why.map(([n, v]) => `${esc(n)} <b>${sign(v)}</b>`).join(' · ')}</p>` : ''}
     <div class="stats"><div class="stat coin"><b>${sign(t.coins).replace('+', '')}</b><span>coins</span></div><div class="stat debt"><b>${t.debt}</b><span>schuld</span></div><div class="stat"><b>${sign(t.income)}</b><span>per ronde</span></div></div>
     ${E.canBorrow(t) ? `<section class="deal2"><div><b>Leen ${coins(S.loan)}</b><span>Je betaalt er ${S.loan + S.loanInterest} terug. Wat je op het einde nog schuldig bent, gaat van je circulariteit af.</span></div><button data-do="loan">Leen</button></section>` : ''}
     ${t.debt ? `<section class="deal2"><div><b>Betaal je schuld af</b><span>Nog ${coins(t.debt)} te betalen.</span></div><button class="ghost" data-do="repay" data-n="1" ${t.coins > 0 ? '' : 'disabled'}>1 coin</button><button data-do="repay" data-n="99" ${t.coins > 0 ? '' : 'disabled'}>${t.coins >= t.debt ? 'Alles' : 'Zoveel mogelijk'}</button></section>` : ''}
-    <h3>Verkoop een investering</h3>${owned.length ? owned.map((id) => { const c = E.card(id), no = E.unsellable(t, id, r), get = E.refund(t, id); return `<section class="deal2 g-${c.group}"><i class="pic">${art(id, t.stijl)}</i><div><b>${esc(c.naam)}</b><span>${no === 'needed' ? `Verkoop eerst ${CARDS.filter((x) => x.needs === id && t.owned.includes(x.id)).map((x) => esc(x.naam)).join(' en ')}.` : no ? NOSALE[no] : `−${c.points} circulariteit${c.income ? ` · ${sign(-c.income)} per ronde` : ''}`}</span></div><button class="ghost" data-do="sell" data-id="${id}" ${no ? 'disabled' : ''}>+${coins(get)}</button></section>`; }).join('') : '<p class="hint">Jullie hebben nog niets om te verkopen.</p>'}
+    <h3>Verkoop een investering</h3>${owned.length ? owned.map((id) => { const c = E.card(id), no = E.unsellable(t, id, r), get = E.refund(t, id); return `<section class="deal2 g-${c.group}"><i class="pic">${art(id, t.stijl)}</i><div><b>${esc(c.naam)}</b><span>${no === 'needed' ? `Verkoop eerst ${CARDS.filter((x) => x.needs === id && t.owned.includes(x.id)).map((x) => esc(x.naam)).join(' en ')}.` : no ? NOSALE[no] : `−${c.points} circulariteit${c.income ? ` · ${sign(-c.income)} per ronde` : ''}`}</span></div><button class="ghost" data-do="sell" data-id="${id}" ${no ? 'disabled' : ''}>+${coins(get)}</button></section>`; }).join('') : '<p class="hint">Je hebt nog niets om te verkopen.</p>'}
     <div class="row"><button data-do="closebank" ${low ? 'disabled' : ''}>${low ? 'Kom eerst boven nul' : 'Verder met de ronde'}</button></div></div>`;
 }
 function bank() { modal('bank', bankHtml(), { locked: team().coins < 0, wide: true, label: bankName(team()) }); if (team().coins < 0) { fx.play('bad'); fx.shake($('#bank .stat.coin')); } }
@@ -501,7 +499,7 @@ function onTree(tree) {
   if (!st.on) return;
   if (!tree?.meta) { if (st.view === 'end') { stop?.(); stop = null; forget(); st.closed = true; const f = $('#chatform'); if (f) f.outerHTML = chatForm(); return; } return leave('De master heeft de sessie gesloten.'); }
   const before = sess; sess = tree;
-  if (st.game && !tree.teams?.[uid]) return leave('Jullie team zit niet meer in deze sessie.');
+  if (st.game && !tree.teams?.[uid]) return leave('Je team zit niet meer in deze sessie.');
   const { status } = tree.meta, round = roundNow(), stand = isStanding(), changed = {};
   for (const [key, e] of Object.entries(tree.teams ?? {})) {
     const old = before?.teams?.[key];
@@ -512,7 +510,7 @@ function onTree(tree) {
     if (!was) { fx.toast(`<b>${esc(t.naam)}</b> is binnen`); fx.play('tap'); }
     for (const id of news) { const w = waysOf(id).find((x) => !openWays(was).includes(x)); fx.toast(`<b>${esc(t.naam)}</b> ${w ? `opent de ${esc(w.naam)}` : `koopt ${esc(E.card(id).naam)}`}`, GROUPS[E.card(id).group].kleur); }
     const heard = Math.max(0, ...(was?.msgs ?? []).map((m) => m.t));
-    if (st.view === 'end' && !muted()) for (const m of t.msgs.filter((x) => x.t > heard)) fx.toast(`<b>${esc(t.naam)}${m.to === uid ? ' aan jullie' : ''}</b><span>${esc(m.x)}</span>`, '#FFF200', 4000);
+    if (st.view === 'end' && !muted()) for (const m of t.msgs.filter((x) => x.t > heard)) fx.toast(`<b>${esc(t.naam)}${m.to === uid ? ' aan jou' : ''}</b><span>${esc(m.x)}</span>`, '#FFF200', 4000);
   }
   let view = st.view;
   if (status === 'end') view = 'end';
@@ -689,7 +687,7 @@ const DO = {
     const can = t.bought.length < S.buysPerRound && CARDS.some((c) => !E.blocked(t, c.id, st.game.round, ev));
     if (can) {
       const g = st.game, r = g.round, n = S.buysPerRound - t.bought.length;
-      if (!(await ask({ titel: 'Jullie kunnen nog investeren', tekst: `Er zijn nog <b>${coins(t.coins)}</b> en jullie mogen nog <b>${n} ${n === 1 ? 'investering' : 'investeringen'}</b> doen. Sparen mag ook: jullie coins gaan mee naar de volgende ronde.`, ok: `Sluit ronde ${r} af`, nee: 'Kijk nog even', beeld: art('place-shop', t.stijl), kleur: 'yellow' }))) return;
+      if (!(await ask({ titel: 'Je kan nog investeren', tekst: `Je hebt nog <b>${coins(t.coins)}</b> en mag nog <b>${n} ${n === 1 ? 'investering' : 'investeringen'}</b> doen. Sparen mag ook: je coins gaan mee naar de volgende ronde.`, ok: `Sluit ronde ${r} af`, nee: 'Kijk nog even', beeld: art('place-shop', t.stijl), kleur: 'yellow' }))) return;
       if (st.view !== 'round' || st.game.round !== r) return; // the master ended the round in the meantime
     }
     st.undo = []; look = null; shownFor = null;
@@ -726,7 +724,7 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'masterForm') return void lead(f.pass.value, e.submitter?.value ?? '');
   if (f.id !== 'startForm') return;
   readNames();
-  const names = st.names.map((n, i) => n.trim() || (st.names.length > 1 ? `Team ${i + 1}` : 'Ons atelier'));
+  const names = st.names.map((n, i) => n.trim() || (st.names.length > 1 ? `Team ${i + 1}` : 'Mijn atelier'));
   if (new Set(names.map((n) => n.toLowerCase())).size < names.length) { $('#startErr').textContent = 'Geef elk team een andere naam.'; return; }
   const game = E.newGame(names, rng); for (const t of game.teams) t.stijl = newStyle();
   st = { ...fresh(), names, game, quiz: newQuiz(), view: 'style' };

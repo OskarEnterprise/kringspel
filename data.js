@@ -18,7 +18,7 @@ export const SETTINGS = {
 export const MASTER_PASSWORD = 'master';
 
 export const CARDS = [
-  { id: 'redesign', naam: 'Slim herontwerp', group: 'ontwerp', cost: 3, points: 2, income: 1, tekst: 'Teken je schoen opnieuw, zodat hij makkelijk uit elkaar kan. Opent andere investeringen.' },
+  { id: 'redesign', naam: 'Slim herontwerp', group: 'ontwerp', cost: 3, points: 2, income: 1, tekst: 'Teken je schoen opnieuw, zodat hij makkelijk uit elkaar kan.' },
   { id: 'extra', naam: 'Tweede product', group: 'ontwerp', cost: 6, points: 3, income: 2, tekst: 'Breng naast je schoen een tweede circulair product uit.' },
   { id: 'renewable', naam: 'Hernieuwbare grondstoffen', group: 'materiaal', cost: 3, points: 3, income: -1, tekst: 'Kies materialen die opnieuw aangroeien. Beter, maar duurder in aankoop.' },
   { id: 'bio', naam: 'Biolabel', group: 'materiaal', cost: 1, points: 1, income: -1, needs: 'renewable', tekst: 'Laat je hernieuwbare materialen certificeren.' },
@@ -46,7 +46,7 @@ export const GROUPS = {
   energie: { naam: 'Energie', kleur: '#FFF200', tekst: '#000', uitleg: 'Waar je stroom vandaan komt' },
   gebruik: { naam: 'Gebruik', kleur: '#F395C7', tekst: '#000', uitleg: 'Hoe je schoen langer meegaat' },
   steun: { naam: 'Steun', kleur: '#77C4CD', tekst: '#000', uitleg: 'Geld van buitenaf' },
-  lineair: { naam: 'Shortcuts', kleur: '#000000', tekst: '#fff', uitleg: 'Snel voordeel. De rekening komt later.' },
+  lineair: { naam: 'Shortcuts', kleur: '#000000', tekst: '#fff', uitleg: 'Snel voordeel. Maar is het dat waard?' },
 };
 
 // Every circular road on the map, and the cards that open it. The route itself is in board.js.
@@ -76,7 +76,7 @@ export const QUIZ = [
   { beeld: 'repair', vraag: 'Waarmee behoud je meestal het meeste waarde?', antwoorden: ['Een product herstellen', 'Een product recycleren'], uitleg: 'Bij herstel blijft het hele product bestaan. Bij recyclage hou je enkel materiaal over.' },
   { beeld: 'residual', vraag: 'Welke jas is het makkelijkst te recycleren?', antwoorden: ['Een jas uit één materiaal', 'Een jas uit vijf verlijmde materialen'], uitleg: 'Gemengde en verlijmde materialen zijn moeilijk te scheiden.' },
   { beeld: 'service', vraag: 'Wat betekent “product als dienst”?', antwoorden: ['Je betaalt voor het gebruik, niet voor het bezit', 'Je krijgt gratis levering bij aankoop'], uitleg: 'De maker blijft eigenaar en heeft er dus baat bij dat het product lang meegaat.' },
-  { beeld: 'place-waste', vraag: 'Wat staat het hoogst op de R-ladder?', antwoorden: ['Weigeren wat je niet nodig hebt', 'Recycleren wat je weggooit'], uitleg: 'Wat je niet maakt of koopt, kost ook geen grondstoffen.' },
+  { beeld: 'place-waste', vraag: 'Wat staat het hoogst op de R-ladder? (Welke ingreep is het meest circulair?)', antwoorden: ['Weigeren wat je niet nodig hebt', 'Recycleren wat je weggooit'], uitleg: 'Wat je niet maakt of koopt, kost ook geen grondstoffen.' },
 ];
 
 // What a card teaches. r = strategy, waarom = why it is circular, keerzijde = the catch, vraag = to discuss.
@@ -91,7 +91,7 @@ export const LEER = {
   green: { r: 'Hernieuwbare energie', waarom: 'Je machines draaien op bronnen die niet opraken.', keerzijde: 'Je blijft stroom kopen, dus een energiecrisis voel je nog altijd.', vraag: 'Waarom beschermt groene stroom je hier niet, en zonnepanelen wel?' },
   solar: { r: 'Hernieuwbare energie', waarom: 'Je wekt stroom op waar je hem gebruikt. Dat maakt je minder afhankelijk.', keerzijde: 'Panelen kosten eerst geld en bevatten zelf ook grondstoffen.', vraag: 'Waar kan jouw organisatie minder afhankelijk worden?' },
   service: { r: 'Heroverwegen', waarom: 'De schoen blijft van jou. Hoe langer hij meegaat, hoe meer jij eraan verdient.', keerzijde: 'Je krijgt je geld gespreid binnen, en klanten moeten eraan wennen.', vraag: 'Wat zou jij liever gebruiken dan bezitten?' },
-  reuse: { r: 'Hergebruiken', waarom: 'Een schoen die een tweede eigenaar vindt, vraagt bijna geen nieuw materiaal.', keerzijde: 'Je verkoopt misschien minder nieuwe paren.', vraag: 'Wat kochten jullie laatst tweedehands?' },
+  reuse: { r: 'Hergebruiken', waarom: 'Een schoen die een tweede eigenaar vindt, vraagt bijna geen nieuw materiaal.', keerzijde: 'Je verkoopt misschien minder nieuwe paren.', vraag: 'Wat kocht jij laatst tweedehands?' },
   local: { r: 'Kortere keten', waarom: 'Wie dichtbij maakt, kan sneller herstellen, terugnemen en bijsturen.', keerzijde: 'Produceren kost hier meer.', vraag: 'Wat wil jij van dichtbij kopen, ook al is het duurder?' },
   repair: { r: 'Herstellen', waarom: 'Bij herstel blijft bijna het hele product bestaan. Dat is meer waard dan het materiaal alleen.', keerzijde: 'Herstellen is handwerk en vraagt vakmensen.', vraag: 'Wat heb jij weggegooid dat nog te herstellen was?' },
   parts: { r: 'Herstellen', waarom: 'Met een nieuwe zool of veter herstelt de klant de schoen zelf.', keerzijde: 'Je moet onderdelen jarenlang in voorraad houden.', vraag: 'Welk toestel zou jij zelf herstellen als je het onderdeel kon kopen?' },
@@ -109,20 +109,20 @@ export const EVENT_LEER = {
 };
 // The moment the bill for a shortcut arrives.
 export const REKENING = {
-  dump: { titel: 'Je dumpplek is ontdekt', tekst: 'De buurt vond jullie afval. Jullie betalen de sanering.' },
+  dump: { titel: 'Je dumpplek is ontdekt', tekst: 'De buurt vond je afval. Je betaalt de sanering.' },
   fast: { titel: 'De wegwerpschoen valt uit elkaar', tekst: 'Klanten brengen hun kapotte schoenen terug en kopen niets meer. Het extra inkomen is weg.' },
-  greenwash: { titel: 'Betrapt op greenwashing', tekst: 'Een journalist vroeg bewijs voor “100% eco”. Dat was er niet. Jullie krijgen een boete.' },
+  greenwash: { titel: 'Betrapt op greenwashing', tekst: 'Een journalist vroeg bewijs voor “100% eco”. Dat was er niet. Je krijgt een boete.' },
 };
 
 // The explanation before the game, one step per pop-up. demo adds something to try.
 const s = SETTINGS;
 export const UITLEG = [
-  { beeld: 'event-shoe', titel: 'Welkom in jullie atelier', tekst: ['Jullie maken schoenen. Nu nog lineair: grondstof erin, schoen verkopen, afval eruit.', '<b>Jullie doel:</b> maak van die rechte lijn een kring. Het atelier met de hoogste eindscore wint.'] },
-  { beeld: 'solar', titel: 'Coins en circulariteit', tekst: ['Met <b>coins</b> investeer je. Elke ronde krijg je nieuwe coins: jullie inkomen.', `<b>Circulariteit</b> verdien je met goede keuzes. Ze bepaalt wie wint. Op het einde tellen ${s.coinsPerPoint} coins ook nog als 1 circulariteit.`] },
-  { beeld: 'redesign', titel: `Zo speel je ${s.rounds} rondes`, tekst: [`Elke ronde doen jullie hoogstens <b>${s.buysPerRound} investeringen</b>. Overleg eerst samen.`, 'Bekijk een kaart en je ziet op de stadskaart welke weg opengaat. Sommige kaarten kan je pas kopen na <b>Slim herontwerp</b>.', 'Na elke ronde volgt een tussenstand.'] },
+  { beeld: 'event-shoe', titel: 'Welkom in je atelier', tekst: ['Je maakt schoenen. Nu nog lineair: grondstof erin, schoen verkopen, afval eruit.', '<b>Je doel:</b> maak van die rechte lijn een kring. Het atelier met de hoogste eindscore wint.'] },
+  { beeld: 'solar', titel: 'Coins en circulariteit', tekst: ['Met <b>coins</b> investeer je. Elke ronde krijg je nieuwe coins: je inkomen.', `<b>Circulariteit</b> verdien je met goede keuzes. Ze bepaalt wie wint. Op het einde tellen ${s.coinsPerPoint} coins ook nog als 1 circulariteit.`] },
+  { beeld: 'redesign', titel: `Zo speel je ${s.rounds} rondes`, tekst: [`Elke ronde doe je hoogstens <b>${s.buysPerRound} investeringen</b>. Denk dus eerst na over je plan.`, 'Bekijk een kaart en je ziet op de stadskaart welke weg opengaat.', '<b>Bouw door op wat je al ontwikkelde.</b> Sommige kaarten kan je pas kopen als je eerst een andere kocht.', 'Na elke ronde volgt een tussenstand.'] },
   { beeld: 'subsidy', titel: 'Een subsidie is een gok', tekst: [`Aanvragen kost ${s.subsidyCoins / 2} coins, en die krijg je nooit terug. De kans is <b>${Math.round(s.subsidyChance * 100)}%</b>.`, `Goedgekeurd? Dan krijg je volgende ronde ${s.subsidyCoins} coins. Je mag het ${s.subsidyTries} keer proberen.`], demo: 'subsidie' },
-  { beeld: 'event-energy', titel: 'Reken op het onverwachte', tekst: [`Vanaf ronde ${s.eventsFrom} gebeurt er elke ronde iets: een energiecrisis, een CO₂-heffing, een handelsconflict of steun.`, 'Wie weinig circulair is, betaalt het meest. Zonnepanelen en lokaal maken beschermen jullie.'], demo: 'event' },
-  { beeld: 'dump', titel: 'Pas op voor shortcuts', tekst: ['Zwarte kaarten geven <b>meteen voordeel</b>, maar ze zijn niet circulair.', `Na ${s.billAfter} rondes, of op het einde, komt de rekening. En die is hoger dan wat je won.`] },
+  { beeld: 'event-energy', titel: 'Reken op het onverwachte', tekst: [`Vanaf ronde ${s.eventsFrom} gebeurt er elke ronde iets: een energiecrisis, een CO₂-heffing, een handelsconflict of steun.`, 'Wie weinig circulair is, betaalt het meest.'], demo: 'event' },
+  { beeld: 'dump', titel: 'Shortcuts: de moeite waard?', tekst: ['Zwarte kaarten geven <b>meteen voordeel</b>, maar ze zijn niet circulair.', 'Is snel voordeel het waard? Dat beslis je zelf.'] },
   { beeld: 'waste', titel: 'Coins op? Je speelt verder', tekst: [`<b>Lenen</b> kan alleen als je op nul of onder nul staat. Je krijgt ${s.loan} coins en betaalt er ${s.loan + s.loanInterest} terug. Elke coin die je op het einde nog schuldig bent, kost 1 circulariteit.`, '<b>Verkopen</b> kan altijd. Je krijgt de helft van je prijs terug, maar je verliest de circulariteit, het inkomen en soms de weg.'] },
   { beeld: 'event-support', titel: 'Klaar om te beginnen', tekst: [`Eerst volgt een korte quiz. Met ${s.quizBonusFrom} van de ${QUIZ.length} vragen juist krijg je een extra coin.`, 'Iets vergeten? Klik bovenaan op <b>Uitleg</b>.'] },
 ];
@@ -133,7 +133,7 @@ export const RANKS = [[0, 'Lineair atelier'], [1, 'Eerste bocht'], [3, 'Kringzoe
 // Tap a place on the map to hear someone. The first lines always apply; the others need a card.
 export const STEMMEN = {
   finite: { wie: 'Leverancier', altijd: ['Zolang jij bestelt, blijf ik pompen.', 'Mijn voorraad is niet oneindig. Mijn factuur wel.'], met: { renewable: 'Je bestelt minder bij mij. Groeit jouw materiaal nu gewoon aan?', residual: 'Reststromen? Daar verdien ik niets aan.' } },
-  factory: { wie: 'Schoenmaker', altijd: ['Welkom in ons atelier! Wat pakken we eerst aan?', 'Die lijm krijg ik nooit meer los.'], met: { redesign: 'Geen lijm meer! Deze schoen haal ik in enkele minuten uit elkaar.', solar: 'De zon schijnt, de machines draaien.', fast: 'Dit plak ik in één minuut vast. En in één maand is het los.', takeback: 'Kijk, deze zool herken ik nog.', green: 'Zelfs het koffieapparaat draait nu op wind.' } },
+  factory: { wie: 'Schoenmaker', altijd: ['Welkom in je atelier! Wat pak je eerst aan?', 'Die lijm krijg ik nooit meer los.'], met: { redesign: 'Geen lijm meer! Deze schoen haal ik in enkele minuten uit elkaar.', solar: 'De zon schijnt, de machines draaien.', fast: 'Dit plak ik in één minuut vast. En in één maand is het los.', takeback: 'Kijk, deze zool herken ik nog.', green: 'Zelfs het koffieapparaat draait nu op wind.' } },
   shop: { wie: 'Verkoper', altijd: ['Klanten vragen steeds vaker waar hun schoenen vandaan komen.', 'Verkopen gaat goed. Maar wat gebeurt er daarna?'], met: { service: 'Ik verkoop geen schoenen meer, ik verkoop lopen.', bio: 'Dat label op de doos scheelt me veel uitleg.', extra: 'Twee producten in de etalage. Dat trekt volk!', greenwash: 'Een klant vroeg wat “100% eco” betekent. Ik wist het niet.', reuse: 'Het tweedehandsrek is het populairste van de winkel.' } },
   user: { wie: 'Klant', altijd: ['Mijn zool is los. Moet ik nu echt een nieuw paar kopen?', 'Mooie schoenen! Hoe lang gaan ze mee?'], met: { repair: 'Hersteld en weer als nieuw. Hier kom ik terug.', parts: 'Ik heb zelf mijn zool vervangen. Trots!', local: 'Ik ken de mensen die mijn schoenen maken.', takeback: 'Mijn oude paar gaf ik gewoon terug.', service: 'Ik betaal per maand en ze houden mijn schoenen in orde.' } },
   waste: { wie: 'Afvalverwerker', altijd: ['Elke dag een nieuwe lading. En wat hier ligt, is waardevol.', 'Die berg groeit sneller dan ik kan sorteren.'], met: { residual: 'Hé, je haalt hier materiaal weg in plaats van het te brengen!', repair: 'Ik zie minder schoenen van jou. Goed zo.', waste: 'Snijresten krijg ik van jou niet meer.', dump: 'Vreemd, van jou krijg ik geen afval meer. Waar is dat naartoe?' } },

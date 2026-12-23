@@ -19,9 +19,10 @@ Static game in the Enterprise HUB. Read `BRIEF.md` for the goal, rules and roadm
 
 ## Rules for working here
 - No build step, no framework, no external scripts, fonts or trackers. It must run on GitHub Pages.
-- Everything the player sees is in Dutch (Flemish, "je" form). Code and comments are in English.
+- Everything the player sees is in Dutch (Flemish). Always address the player as "je", never "jullie": it has to fit teams and individuals. Code and comments are in English.
 - Change numbers and texts in `data.js`, never in `app.js`.
 - Say "coins" and "circulariteit" to players, never "munten" or "punten". In the code they are `coins` and `points`.
+- Never announce that a shortcut gets a bill, or when. Only raise the question whether it is worth it. The bill itself explains everything once it arrives. A locked card names the card it needs on its button; the explanation and the key card itself do not say which cards belong together.
 - Escape anything a player typed with `esc()`. Read another team only through `clean()`: it comes from another device.
 - One master leads a session (`meta.host`), with `MASTER_PASSWORD` from `data.js`, and does not play. After every round come the standings: `meta.round` is then x.5, so read it through `roundNow()` and `isStanding()`.
 - Messages live in the team's own entry (`msgs`, last 6), so the database rules stay the same. The master can read but not send. Emoji are allowed there and nowhere else. They only work in the standings and at the end (`chatOpen()`). The master switches them off with the word `stil` after the events in `meta.events`.
