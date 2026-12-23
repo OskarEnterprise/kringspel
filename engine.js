@@ -16,7 +16,7 @@ export function newGame(names, rng) {
     round: 0, events: shuffle(Object.keys(EVENTS), rng).slice(0, S.rounds - S.eventsFrom + 1),
     teams: names.map((naam) => ({
       naam, coins: S.startCoins, income: S.startIncome, points: 0, debt: 0, quiz: 0,
-      owned: [], bought: [], tries: 0, pending: false, approved: false, loanTaken: false, news: [], log: [],
+      owned: [], paid: {}, sold: [], bills: [], bought: [], tries: 0, pending: false, approved: false, news: [], log: [],
     })),
   };
 }
@@ -39,12 +39,35 @@ export function eventEffect(team, id) {
   return 0;
 }
 
-/** Start the next round for all teams: income, subsidy result, event, automatic loan. */
+/** Changes t. Income only goes down as far as the shortcut had raised it. */
+function payBill(t, b) {
+  const { bill } = card(b.id);
+  t.coins += bill.coins; t.points += bill.points; t.income += bill.income;
+  t.bills = t.bills.filter((x) => x !== b);
+  t.news.push({ type: 'bill', id: b.id, ...bill });
+}
+
+/** Below zero without a choice made: the bank lends until the team is at zero or above. */
+export function settle(team) {
+  let t = copy(team);
+  while (t.coins < 0) t = takeLoan(t);
+  return t;
+}
+/** The end of the game: bills that did not arrive yet are paid now. */
+export function finish(team) {
+  const t = copy(team); t.news = [];
+  for (const b of [...t.bills]) payBill(t, b);
+  return settle(t);
+}
+
+/** Start the next round for all teams: income, subsidy result, bills for shortcuts, event. Coins can end up below zero:
+ * the team then has to borrow or sell first. Whoever leaves a debt open gets the loan automatically. */
 export function startRound(game, rng) {
   const g = copy(game);
   g.round += 1;
   const ev = eventFor(g);
-  g.teams = g.teams.map((t) => {
+  g.teams = g.teams.map((old) => {
+    const t = settle(old);
     t.bought = []; t.news = [];
     t.coins += t.income;
     t.news.push({ type: 'income', value: t.income });
@@ -54,9 +77,8 @@ export function startRound(game, rng) {
       if (t.approved) { t.coins += S.subsidyCoins; t.points += card('subsidy').points; }
       t.news.push({ type: 'subsidy', ok: t.approved });
     }
+    for (const b of t.bills.filter((x) => x.due <= g.round)) payBill(t, b);
     if (ev) { const v = eventEffect(t, ev); t.coins += v; t.news.push({ type: 'event', id: ev, value: v }); }
-    if (t.coins < 0) { t.debt += -t.coins; t.news.push({ type: 'autoloan', value: -t.coins }); t.coins = 0; }
-    t.canLoan = t.coins === 0 && !t.loanTaken;
     return t;
   });
   return g;
@@ -86,25 +108,52 @@ export function buy(team, id, round, ev) {
   const why = blocked(team, id, round, ev);
   if (why) throw new Error(`Cannot buy ${id}: ${why}`);
   const t = copy(team), c = card(id);
-  const first = t.log.length === 0;
+  const first = !c.bill && !t.log.some((l) => !card(l.id).bill); // a shortcut never earns the bonus
   t.coins -= costOf(id, round, ev);
   if (id === 'subsidy') { t.pending = true; t.tries += 1; }
-  else { t.owned.push(id); t.points += c.points; t.income += c.income; }
+  else { t.owned.push(id); t.paid[id] = costOf(id, round, ev); t.points += c.points; t.income += c.income; t.coins += c.now ?? 0; }
+  if (c.bill) t.bills.push({ id, due: round + S.billAfter });
   if (first) t.points += S.firstBuyBonus;
   t.bought.push(id);
   t.log.push({ round, id });
   return t;
 }
 
-/** Voluntary loan: once per game, only when a round starts with 0 coins. */
+/** Only a team without coins can borrow: at zero or below. */
+export const canBorrow = (t) => t.coins <= 0;
 export function takeLoan(team) {
-  if (!team.canLoan) throw new Error('No loan available');
+  if (!canBorrow(team)) throw new Error('No loan available');
   const t = copy(team);
-  t.coins += S.loan; t.debt += S.loan; t.loanTaken = true; t.canLoan = false;
+  t.coins += S.loan; t.debt += S.loan + S.loanInterest;
+  return t;
+}
+/** Pay back 1 coin. */
+export function repay(team) {
+  if (team.debt < 1 || team.coins < 1) throw new Error('Nothing to repay');
+  const t = copy(team); t.coins -= 1; t.debt -= 1; return t;
+}
+
+export const refund = (t, id) => Math.floor((t.paid[id] ?? 0) * S.sellPart);
+/** null when an investment can be sold, otherwise: short | fresh | needed | once | worthless. Below zero there is no limit per round. */
+export function unsellable(team, id, round) {
+  if (card(id).bill) return 'short';
+  if (team.bought.includes(id)) return 'fresh';
+  if (CARDS.some((c) => c.needs === id && team.owned.includes(c.id))) return 'needed';
+  if (team.coins >= 0 && team.sold.some((s) => s.round === round)) return 'once';
+  if (refund(team, id) < 1) return 'worthless';
+  return null;
+}
+/** Selling gives back part of the price; the circulariteit and the income of the card are lost. */
+export function sell(team, id, round) {
+  if (!team.owned.includes(id) || unsellable(team, id, round)) throw new Error(`Cannot sell ${id}`);
+  const t = copy(team), c = card(id);
+  t.coins += refund(t, id); t.points -= c.points; t.income -= c.income;
+  t.owned = t.owned.filter((x) => x !== id); delete t.paid[id];
+  t.sold.push({ round, id });
   return t;
 }
 
-export const score = (t) => t.points + Math.floor(Math.max(0, t.coins) / S.coinsPerPoint) - t.debt;
+export const score = (t) => t.points + Math.floor(Math.max(0, t.coins) / S.coinsPerPoint) - t.debt + Math.min(0, t.coins);
 
 /** Teams from high to low; equal scores share a place. */
 export function ranking(teams) {

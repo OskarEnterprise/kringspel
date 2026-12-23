@@ -63,13 +63,45 @@ test('events', () => {
   assert.equal(E.costOf('service', 4, null), 4);
 });
 
-test('loans', () => {
-  let g = E.newGame(['T'], yes); g.round = 2; g.events = ['tax']; g.teams[0].coins = 0; g.teams[0].income = 1;
-  g = E.startRound(g, no);
-  assert.equal(g.teams[0].debt, 2); assert.equal(g.teams[0].coins, 0);
-  const t = E.takeLoan(g.teams[0]);
-  assert.equal(t.coins, 3); assert.equal(t.debt, 5);
+test('below zero: borrow as often as needed, pay back, automatic loan', () => {
+  let g = E.newGame(['T'], yes); g.round = 2; g.events = ['tax']; g.teams[0].coins = -1; g.teams[0].income = -1; g.teams[0].debt = 0;
+  g = E.startRound(g, no); // first the open -1 is settled (+3), then income -1 and tax -3
+  assert.deepEqual([g.teams[0].coins, g.teams[0].debt], [-2, 4]);
+  let t = E.takeLoan(g.teams[0]);
+  assert.deepEqual([t.coins, t.debt], [1, 8]);
   assert.throws(() => E.takeLoan(t));
+  t = E.repay(t); assert.deepEqual([t.coins, t.debt], [0, 7]); assert.throws(() => E.repay(t));
+  t = E.takeLoan(t); assert.equal(t.coins, 3); // at exactly zero it is allowed too
+  assert.deepEqual([-1, 0, 1].map((coins) => E.canBorrow({ ...t, coins })), [true, true, false]);
+  assert.deepEqual([-7, -3, 0].map((coins) => E.settle({ ...t, coins, debt: 0 }).debt), [12, 4, 0]);
+});
+
+test('selling: half the price, loses circulariteit and income, one per round', () => {
+  let t = { ...E.newGame(['T'], yes).teams[0], coins: 50 };
+  t = E.buy(E.buy(t, 'redesign', 1, null), 'parts', 1, null);
+  assert.equal(E.unsellable(t, 'parts', 1), 'fresh');
+  t = E.buy({ ...t, bought: [] }, 'extra', 2, 'support'); // paid 4 instead of 6
+  t = { ...t, bought: [] };
+  assert.equal(E.refund(t, 'extra'), 2);
+  assert.equal(E.unsellable(t, 'redesign', 3), 'needed');
+  const u = E.sell(t, 'parts', 3);
+  assert.deepEqual([u.coins - t.coins, u.points - t.points, u.income - t.income, u.owned], [1, -1, -1, ['redesign', 'extra']]);
+  assert.equal(E.unsellable(u, 'redesign', 3), 'once');
+  assert.equal(E.unsellable({ ...u, coins: -1 }, 'redesign', 3), null);
+  assert.equal(E.unsellable({ ...u, sold: [], paid: { redesign: 1 } }, 'redesign', 3), 'worthless');
+});
+
+test('shortcuts: gain now, bill two rounds later or at the end', () => {
+  let g = E.startRound(E.newGame(['T'], yes), no); const t0 = g.teams[0];
+  g.teams[0] = E.buy(t0, 'dump', 1, null);
+  assert.deepEqual([g.teams[0].coins - t0.coins, g.teams[0].points], [3, 0]); // no bonus for the first investment
+  assert.equal(E.buy(g.teams[0], 'solar', 1, null).points, 3);                // a circular one still gets it
+  assert.equal(E.unsellable({ ...g.teams[0], bought: [] }, 'dump', 2), 'short');
+  g = E.startRound(g, no); assert.equal(g.teams[0].bills.length, 1);
+  g.events = ['support']; g = E.startRound(g, no);
+  assert.equal(g.teams[0].bills.length, 0); assert.equal(g.teams[0].points, -2); assert.equal(g.teams[0].news.find((n) => n.type === 'bill').id, 'dump');
+  const late = E.finish(E.buy({ ...t0, coins: 9 }, 'greenwash', 5, null)); assert.equal(late.points, -1); assert.equal(late.bills.length, 0);
+  const fast = E.finish(E.buy({ ...t0, coins: 9 }, 'fast', 5, null)); assert.equal(fast.income, t0.income);
 });
 
 test('events do not repeat, input is not changed, ties share a place', () => {

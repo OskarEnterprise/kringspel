@@ -28,8 +28,10 @@ const MAP = {
   kort: { at: [30, -6], route: [[30, -6], [27, -6], [27, -12], [24, -12]], art: { local: [0, 0, 0.68] } },
 };
 const SUPPORT = { at: [18, -18], art: { subsidy: [0, 0, 0.75] } };
+// Shortcuts have no road: they only show up on the map once a team takes them.
+const SHORTCUTS = { dump: { at: [24.4, -31.6], k: 0.62, naam: 'Dumpplek' }, fast: { at: [7.6, -19.4], k: 0.62, naam: 'Wegwerplijn' }, greenwash: { at: [-1.7, -15.9], k: 0.62, naam: 'Vals etiket' } };
 const MAIN = [[0, 0], [12, 0], [12, -12], [24, -12], [24, -24]];
-const TREES = [[-3, -7], [-1, -10], [7, -13], [6, -16], [15, -29], [27, -26], [21, -31], [2, 13], [35, -7]];
+const TREES = [[-3, -7], [-1, -10], [5, -16.5], [12.5, -28], [17.5, -30.5], [2, 13], [35, -7]];
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const path = (pts) => `M${pts.map((p) => at(p).map((v) => v.toFixed(1)).join(' ')).join('L')}`;
@@ -80,6 +82,10 @@ function drawBoard({ owned, naam }, fresh = []) {
     tags.push(label(m.at, w.naam, `way-tag ${state}`, attrs, g.kleur, g.tekst));
   }
   cards(SUPPORT);
+  for (const [id, m] of Object.entries(SHORTCUTS)) {
+    cards({ at: m.at, art: { [id]: [0, 0, m.k] } });
+    tags.push(label(m.at, m.naam, `way-tag shortcut ${owned.includes(id) ? 'on' : 'off'}`, `data-card="${id}"`, '#000', '#fff'));
+  }
   if (owned.includes('subsidy')) tags.push(label(SUPPORT.at, 'Subsidie', 'way-tag on', '', GROUPS.steun.kleur));
   for (const [x, y] of TREES) { const s = new Scene(); s.at(x * G, y * G, 0.9); tree(s, 0, 0, 2 + ((x * 7 + y * 3) & 3) * 0.3, (x + y) % 2 ? C.P : C.Y, (x + y) % 2 ? 'bits' : 'dots'); shade.push(s.shade.join('')); ink.push([x + y, s.ink.join('')]); }
   ink.sort((a, b) => a[0] - b[0]);

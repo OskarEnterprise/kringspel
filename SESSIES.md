@@ -22,7 +22,9 @@ De `apiKey` mag openbaar zijn. Hij zegt alleen welk project het is. De regels ui
 | Sessie starten (met het masterwachtwoord) | ja | | |
 | Rondes starten, tussenstand tonen, team verwijderen, spel stoppen, sessie sluiten | ja | nee | nee |
 | Een atelier besturen | nee | alleen het eigen | nee |
-| Alle ateliers bekijken (met de code) | ja | ja | ja |
+| Alle ateliers en berichten bekijken (met de code) | ja | ja | ja |
+| Berichten sturen (tijdens de tussenstand en op het einde) | nee | alleen in eigen naam | nee |
+| Berichten uit- en aanzetten | ja | nee | nee |
 
 De database controleert dit zelf. Een team speelt altijd op de computer en in de browser waarmee het binnenkwam. Herladen mag, een andere browser of een privévenster niet.
 
@@ -30,14 +32,23 @@ Het masterwachtwoord is `master`. Je wijzigt het in `data.js` bij `MASTER_PASSWO
 
 ## Een workshop geven
 
-1. Klik op **Meld je aan als master**, vul het wachtwoord in en klik op **Start een nieuwe sessie**. Toon de code.
-2. Teams vullen de code en een naam in en richten hun atelier in.
-3. Start het spel. Je ziet per team de coins, de circulariteit en wie klaar is. Klik na elke ronde op **Toon de tussenstand** en daarna op **Start ronde …**. Een team dat nog bezig is, houdt zijn aankopen, maar kan die ronde niets meer kopen.
-4. Klik na de eindstand op **Sluit de sessie en wis de gegevens**. Doe je dat niet, dan blijft de sessie in de database staan.
+1. Klik op **Meld je aan als master**, vul het wachtwoord in en klik op **Start een nieuwe sessie**. Toon de QR-code of de code. Klik op de QR-code om hem groot te tonen.
+2. Teams scannen de QR-code met hun gsm of vullen de code in. Ze kiezen een naam en richten hun atelier in.
+3. Start het spel. Elk team krijgt eerst de uitleg in acht stappen en dan de quiz. Je ziet per team de coins, de circulariteit en wie klaar is. Klik na elke ronde op **Toon de tussenstand** en daarna op **Start ronde …**. Een team dat nog bezig is, houdt zijn aankopen, maar kan die ronde niets meer kopen.
+4. Teams kunnen tijdens de tussenstand en op het einde berichten sturen, niet tijdens een ronde. Wil je dat niet, klik dan bij **Beheer** op **Berichten uitzetten**. Dat kan op elk moment.
+5. Klik na de eindstand op **Sluit de sessie en wis alles**. Laat teams eerst hun berichten sturen: na het sluiten kan dat niet meer. Doe je dat niet, dan blijft de sessie in de database staan.
 
 Ging het venster van de master dicht? Open de site opnieuw op dezelfde computer en in dezelfde browser. Lukt dat niet vanzelf, meld je dan aan als master en kies **Ga verder met sessie …**.
 
-Laat teams een verzonnen naam kiezen en geen echte namen. De teamnamen en keuzes staan op servers van Google. Gebruik je dit met studenten, vraag dan bij de ICT-dienst na of dat mag.
+## Meerdere sessies tegelijk
+
+Dat kan. Elke sessie heeft een eigen code, teams en berichten. Klik als master op **Start nog een sessie**: die opent in een nieuw tabblad. Hou per sessie één tabblad open. Een mastertabblad op de achtergrond pauzeert en is weer bij zodra je het opent; de teams spelen intussen verder. Een andere begeleider kan ook op een eigen computer een sessie starten.
+
+Het gratis plan van Firebase laat 100 verbindingen tegelijk toe. Elk team en elke master telt voor één verbinding.
+
+## Privacy
+
+Laat teams een verzonnen naam kiezen en geen echte namen. De teamnamen, keuzes en berichten staan op servers van Google. Gebruik je dit met studenten, vraag dan bij de ICT-dienst na of dat mag.
 
 ## Zonder Firebase: op één netwerk
 

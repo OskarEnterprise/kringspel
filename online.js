@@ -43,7 +43,7 @@ async function signIn(force = false) {
 
 async function call(path, method = 'GET', body, again = true) {
   const a = await signIn();
-  const r = await fetch(`${base.db}/sessions/${path}.json?auth=${encodeURIComponent(a.token)}`, { method, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(`${base.db}/sessions/${path}.json?auth=${encodeURIComponent(a.token)}`, { method, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(12000) }).catch(() => { throw new Error('offline'); });
   if (r.status === 401 && again) { await signIn(true); return call(path, method, body, false); }
   if (r.status === 401 || r.status === 403 || r.status === 400) throw new Error('denied');
   if (!r.ok) throw new Error('offline');

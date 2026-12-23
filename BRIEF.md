@@ -6,23 +6,29 @@ A workshop game for The Enterprise that lets people feel the trade-off between s
 **Players:** students and staff with no prior knowledge, in up to 10 teams, each on its own computer, with a host.
 **Success:** a group can start without explanation, finish in half an hour, and name one choice that helped both money and circularity.
 
-## What exists (version 2)
+## What exists (version 3)
 - **Sessions:** one master starts a session with a password, gets a code and controls the rounds, the teams and the end. After every round everyone sees the standings. Teams join from their own computer and can only play their own workshop; the database enforces this.
-- **Watching:** a carousel shows every workshop live, with messages when another team opens a road, and short cheers.
+- **Watching:** a carousel shows every workshop live, with a notice when another team opens a road.
 - **Own workshop:** each team picks a shoe, roof and flag that come back on its map, cards and podium. Ranks follow the number of open roads and do not change the score.
 - **Learning:** every card explains why it is circular, its downside and a question to discuss. People on the map react to what a team built. After each round, a team sees what its choices taught.
 - **Clear roads:** five card types with a colour, ten named circular roads. Hovering a card shows its road; hovering a road shows its cards.
-- Quiz, 5 rounds, 15 investments, 4 events, subsidy, loans, undo, sound, saving, tests, and a one-device game.
+- Quiz, 5 rounds, 15 investments, 3 shortcuts, 4 events, subsidy, bank, undo, sound, saving, tests, and a one-device game.
+- **Explanation:** eight pop-ups before the quiz, two with something to try. Always available through "Uitleg".
+- **Messages:** a small extra. Teams send short messages, emoji and cheers to everyone in the standings (folded) and at the end, never during a round. The master reads along and can switch messages off and on at any time.
+- **Joining:** a QR code next to the session code. One master can lead several sessions, one per browser tab.
 
 ## Rules
 - Start: 1 coin, income 2, 0 circulariteit. The quiz has 5 questions; 4 or more correct gives 1 extra coin.
 - Each round: receive income, get the subsidy result, face the event, then make at most 2 investments.
-- Circulariteit ("points" in the code) counts once. Income counts every round. The very first investment gives 1 bonus point.
+- Circulariteit ("points" in the code) counts once. Income counts every round. The first circular investment gives 1 bonus point.
 - "Schoen als dienst" costs the round number. Four cards need "Slim herontwerp" first; "Biolabel" needs "Hernieuwbare grondstoffen".
 - Events come in rounds 3 to 5, never repeat, and are the same for all teams.
-- Subsidy: 2 coins to apply, 50% chance, result next round, 2 tries at most, not in round 5.
-- Loan: once per game, only when a round starts with 0 coins: borrow 3, lose 3 points. Going below zero triggers a loan for the shortfall.
-- Final score = points + 1 per 3 coins (rounded down) − loans. Ties share a place.
+- Subsidy: 2 coins to apply, 67% chance, result next round, 2 tries at most, not in round 5.
+- Loan: borrow 3, owe 4. Only for a team at or below 0 coins. Teams can pay back at any time. A team that is still below zero when the round closes gets loans automatically.
+- Selling: half the price paid, rounded down. The team loses the points, the income and possibly the road. One sale per round, more while below zero. Not when it would bring in 0 coins, not in the round of purchase, and not while another card needs it.
+- Shortcuts (black cards): a gain now and a larger bill after 2 rounds, or at the end. They cannot be sold and give no bonus.
+- Balance of this version, from simulated games: best play about 21.5 without shortcuts, 15 to 19 with one forced shortcut. Random play: 7 without shortcuts, below 1 with two. Borrowing and selling never beat good planning.
+- Final score = points + 1 per 3 coins (rounded down) − debt. Ties share a place.
 
 Card values are in `data.js`.
 

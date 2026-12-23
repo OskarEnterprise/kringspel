@@ -1,6 +1,6 @@
 # Kringspel · The Enterprise (Howest)
 
-A Dutch-language strategy game about circular business. Teams run a shoe workshop for 5 rounds and try to turn a straight line from raw material to waste into loops. A master starts a session with a password (`MASTER_PASSWORD` in `data.js`). Up to 10 teams join with a code, each on its own computer. Up to 6 teams can also take turns on one device.
+A Dutch-language strategy game about circular business. Teams run a shoe workshop for 5 rounds and try to turn a straight line from raw material to waste into loops. A master starts a session with a password (`MASTER_PASSWORD` in `data.js`). Up to 10 teams join with a code or QR code, each on its own computer or phone. Up to 6 teams can also take turns on one device.
 
 It is a static site without a build step. Sessions on several devices need a free Firebase database: **see `SESSIES.md`** (in Dutch). Without it, only the one-device game works. It is an app in the [Enterprise HUB](https://oskarenterprise.github.io/) and uses the same login.
 
@@ -40,4 +40,4 @@ python3 tools/server.py
 
 Then open http://localhost:4178/ to play (the login is skipped there) or http://localhost:4178/test/ to run the tests. With empty values in `online-config.js` this server also handles sessions itself; with the values filled in, local sessions use the real Firebase database. To play several teams on one computer, open http://localhost:4178, http://127.0.0.1:4178 and http://team2.localhost:4178: each address counts as another device.
 
-> The login keeps casual visitors out, but every file on GitHub Pages can be read publicly. Do not put confidential or personal data in this repository. In a session, team names and choices are stored in the Firebase database until the host closes the session; in the one-device game they stay in the browser.
+> The login keeps casual visitors out, but every file on GitHub Pages can be read publicly. Do not put confidential or personal data in this repository. In a session, team names, choices and messages are stored in the Firebase database until the host closes the session; in the one-device game they stay in the browser.

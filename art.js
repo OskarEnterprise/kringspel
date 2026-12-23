@@ -214,6 +214,30 @@ const cards = {
     return s.face(circle(0.36, 0, 3.98).map(([u, v]) => [u, 1.7, v]), W);
   },
 };
+/* ---------- shortcuts ---------- */
+const shortcuts = {
+  dump(s) { // leaking barrels and a warning sign
+    s.disc(0.4, 1.3, 0.01, 2.3, K).disc(-1.7, 2.2, 0.01, 0.8, K);
+    s.tube(-1.4, -1.5, 0, 0.95, 2.3, [W, Y]).tube(0.8, -1.7, 0, 0.95, 2.3, [W, R]); s.disc(0.8, -1.7, 2.32, 0.4, K).disc(-1.4, -1.5, 2.32, 0.4, K);
+    s.tube(-0.5, 0.5, 0, 0.95, 2.3, [K, Y], 'dots'); s.block(1.5, 0.2, 0, 1.4, 1.4, 1.1, [W, W, T], { l: 'bits' });
+    s.pole([2.4, 2.3, 0], [2.4, 2.3, 2.6], 4); s.slab([[-1.1, 0], [1.1, 0], [0, 1.9]], [2.4, 2.2, 2.4], 0.2, [Y, K]);
+    return s.face([[2.28, 2.41, 3], [2.52, 2.41, 3], [2.6, 2.41, 3.7], [2.2, 2.41, 3.7]], K).face([[2.28, 2.41, 2.6], [2.52, 2.41, 2.6], [2.52, 2.41, 2.82], [2.28, 2.41, 2.82]], K);
+  },
+  fast(s) { // a shoe that comes apart, with a price tag
+    s.block(-3, -1.6, 0, 6, 3.4, 0.7, [M, K, K]); for (let i = 0; i < 6; i++) s.line([[-2.5 + i, -1.6, 0.7], [-2.5 + i, 1.8, 0.7]], 1.4);
+    const k = s.o; shoe(s.at(...shift(s, -2.4, -0.7, 0.7, 0.85)), 0, 0, 0, { up: W, side: T, sole: Y, lift: 0.9 }); s.o = k;
+    s.line([[1.45, 1, 3], [1.45, 2, 3.15]], 2);
+    s.slab([[0, 0], [1.9, 0], [1.9, 1.3], [0.6, 1.3], [0, 0.65]], [1, 1.9, 2.5], 0.12, [R, P]);
+    return s.face(circle(0.16, 1.45, 3.15).map(([u, v]) => [u, 2.04, v]), W).line([[1.9, 2.04, 3.15], [2.6, 2.04, 3.15]], 3).line([[1.9, 2.04, 2.85], [2.4, 2.04, 2.85]], 3);
+  },
+  greenwash(s) { // a plain box with a big eco sticker, and the paint pot next to it
+    s.block(-2.6, -1.8, 0, 4, 3.2, 2.4, [W, W, M], { r: 'bits' }).block(-2.8, -2, 2.4, 4.4, 3.6, 0.8, [W, K, K]);
+    s.slab(Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2, r = i % 2 ? 1.3 : 1.6; return [Math.cos(a) * r, Math.sin(a) * r]; }), [-0.7, 1.6, 2], 0.2, [T, P]);
+    s.face(LEAF.map(([u, v]) => [-0.7 + u * 0.7, 1.82, 1.1 + v * 0.7]), P).line([[-0.7, 1.82, 0.9], [-0.6, 1.82, 2.3]], 1.6, W);
+    s.tube(2.7, 1.5, 0, 0.75, 1.3, [P, W]); s.disc(3.2, 3, 0.01, 0.6, P); s.pole([2.7, 1.5, 1.3], [3.2, 0.9, 3], 5, Y);
+    return s;
+  },
+};
 const un = (s, x, y, z, k) => { const [ox, oy, oz, sk] = s.o, K0 = sk / k; return [ox - x * K0, oy - y * K0, K0, oz - z * K0]; };
 
 /* ---------- events and scenes ---------- */
@@ -250,7 +274,7 @@ function hero(s) { // giant shoe inside a ring road
 
 const cache = {};
 const once = (key, make) => (cache[key] ??= make());
-export const draw = { ...cards, ...Object.fromEntries(Object.entries(place).map(([k, f]) => [`place-${k}`, f])), ...Object.fromEntries(Object.entries(events).map(([k, f]) => [`event-${k}`, f])) };
+export const draw = { ...cards, ...shortcuts, ...Object.fromEntries(Object.entries(place).map(([k, f]) => [`place-${k}`, f])), ...Object.fromEntries(Object.entries(events).map(([k, f]) => [`event-${k}`, f])) };
 export const art = (id, look) => once(id + JSON.stringify(look ?? ''), () => withLook(look, () => { const s = new Scene(); draw[id](s); return s.svg(); }));
 export const heroArt = () => once('hero', () => { const s = new Scene(); hero(s); const [a, b, c, d] = s.box2, m = 10; return `<svg class="iso hero-art" viewBox="${a - m} ${b - m} ${c - a + 2 * m} ${d - b + 2 * m}" aria-hidden="true">${s.road}${s.body()}</svg>`; });
 export { tree, person };
